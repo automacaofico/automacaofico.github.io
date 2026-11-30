@@ -277,6 +277,28 @@
   .mais{margin-top:10px;font-size:12.5px;color:var(--ink-soft);}
   .method{font-size:13px;color:var(--ink-mid);line-height:1.6;margin:0;padding-left:18px;} .method li{margin-bottom:4px;}
   table.ls td.sem{min-width:170px;} table.ls th.atual{color:var(--ink);} table.ls td.mud{box-shadow:inset 3px 0 0 var(--orange);}
+  .prz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:12px;align-items:stretch;}
+  .prz button.pt{all:unset;cursor:pointer;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+  .prz button.pt:hover{background:color-mix(in srgb,var(--blue) 5%,var(--paper));}
+  .prz button.pt.on{outline:2px solid var(--blue);outline-offset:-1px;}
+  .prz .k{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);display:flex;gap:7px;align-items:center;}
+  .prz .v{font-size:30px;line-height:1.1;margin-top:4px;}
+  .prz .d{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  .prz .pt.t{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:color-mix(in srgb,var(--bad) 5%,var(--paper));}
+  .prz .fx{border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+  .prz .fx .row{display:grid;grid-template-columns:92px 1fr 30px;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-mid);margin-top:5px;}
+  .prz .fx .row b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .prz .fx .tr{height:10px;border-radius:0 4px 4px 0;background:var(--track);overflow:hidden;} .prz .fx .tr i{display:block;height:100%;background:var(--bad);border-radius:0 4px 4px 0;}
+  .sq{display:inline-block;width:10px;height:10px;border-radius:3px;}
+  .pz{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;}
+  .pz.t{background:var(--bad-bg);color:var(--bad);} .pz.p{background:var(--good-bg);color:var(--good);} .pz.s{background:var(--track);color:var(--ink-mid);}
+  table.et td.atr{text-align:right;white-space:nowrap;} table.et td.atr small{display:inline;margin-left:6px;font-size:11px;color:var(--ink-soft);font-weight:400;}
+  table.et tr.fase td .nota{font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink-soft);}
+  table.ls button.vd{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:12px;white-space:nowrap;margin-left:6px;}
+  table.ls button.vd:hover{text-decoration:underline;}
+  table.ls tr.desc td{background:color-mix(in srgb,var(--blue) 4%,var(--paper));color:var(--ink);font-size:13px;line-height:1.55;white-space:pre-line;padding:12px 14px;}
+  table.ls tr.desc td b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:4px;}
+  @media (max-width:900px){ .prz{grid-template-columns:repeat(3,minmax(0,1fr));} .prz .fx{grid-column:1/-1;} }
   .vazio{padding:18px;text-align:center;color:var(--ink-soft);font-size:13px;}
 
   @media (max-width:900px){ .flow{grid-template-columns:repeat(2,1fr);} .ph:not(:last-child)::after{display:none;} .two{grid-template-columns:1fr;} }
@@ -329,8 +351,12 @@
     </div>
   </section>
 
+  <h2 class="sec">Prazo das RNCs em andamento</h2>
+  <p class="visnota" id="przNota"></p>
+  <section class="card"><div class="prz" id="prz"></div></section>
+
   <h2 class="sec">Avanço por etapa</h2>
-  <p class="visnota" id="flowNota">RNCs em andamento em cada fase e etapa, semana a semana. A coluna destacada é a semana atual; as anteriores ficam mais claras, e todas as barras usam a mesma escala. ▲ subiu e ▼ caiu em relação à semana anterior (para RNCs em andamento, cair é bom). Clique numa fase, etapa ou grupo para filtrar a lista no fim da página.</p>
+  <p class="visnota" id="flowNota">RNCs em andamento em cada etapa, semana a semana. A coluna destacada é a semana atual; as anteriores ficam mais claras, e todas as barras usam a mesma escala. A fase de Registro reúne as RNCs novas. Clique numa fase ou etapa para filtrar a lista no fim da página.</p>
   <div class="flow" id="flow"></div>
   <section class="card" style="margin-top:16px">
     <div class="tablewrap"><table class="et" id="tabEt"></table></div>
@@ -356,7 +382,7 @@
   <h2 class="sec">RNCs em andamento</h2>
   <section class="card">
     <div class="lista-top">
-      <input type="search" id="busca" placeholder="Buscar por código, contratada ou título" aria-label="Buscar RNC">
+      <input type="search" id="busca" placeholder="Buscar por código, contratada, título ou descrição" aria-label="Buscar RNC">
       <div class="filtros" id="filtros"></div>
     </div>
     <div class="tablewrap"><table class="ls" id="lista"></table></div>
@@ -378,7 +404,7 @@
 <script>
 (function () {
   'use strict';
-  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '' };
+  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '' };
   var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
   function cor(g) { return 'var(' + (COR_G[g] || '--g-ni') + ')'; }
   function $(id) { return document.getElementById(id); }
@@ -392,7 +418,7 @@
     var cls = (d < 0) === !!bomQuandoCai ? 'dn' : 'up';
     return '<span class="' + cls + '">' + (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + '</span>';
   }
-  // linha: [rnc, oia, sup, pacote, status, etapa, grupo, empresa, titulo, registro]
+  // linha: [rnc, oia, sup, pacote, status, etapa, grupo, empresa, prazo P/T/S, dias após o prazo, titulo, registro, descricao]
   function escopo(di) {
     return D.datas[di].linhas.filter(function (l) {
       if (st.vis === 'oia' && !l[1]) return false;
@@ -453,47 +479,44 @@
       if (f === nF - 1 && !fc[f] && !fa[f]) continue;
       var mini = Object.keys(fg[f]).sort(function (a, b) { return fg[f][b] - fg[f][a]; }).map(function (g) { return '<i title="' + esc(g) + ': ' + fg[f][g] + '" style="width:' + (100 * fg[f][g] / fc[f]) + '%;background:' + cor(g) + '"></i>'; }).join('');
       h += '<button type="button" class="ph' + (st.fase === f ? ' on' : '') + '" data-f="' + f + '"><div class="t">' + (f + 1) + '. ' + esc(D.fases[f]) + '</div><div class="n display num">' + fmt(fc[f]) + '</div>' +
-        '<div class="s">' + pct(fc[f], A.length) + ' das em andamento' + (Aant ? ' · ' + delta(fc[f], fa[f], true) : '') + '</div><div class="mini">' + mini + '</div></button>';
+        '<div class="s">' + (f === 0 ? '<b>RNCs novas</b> · ' : '') + pct(fc[f], A.length) + ' das em andamento' + (Aant ? ' · ' + delta(fc[f], fa[f], true) : '') + '</div><div class="mini">' + mini + '</div></button>';
     }
     $('flow').innerHTML = h;
 
     // evolução por etapa: uma coluna por semana (até as 8 últimas), barras na mesma escala
     var k0 = Math.max(0, wi - 7), SW = [], porSem = [];
     for (var k = k0; k <= wi; k++) { SW.push(k); var c = {}; abertas(escopo(W[k].di)).forEach(function (l) { c[l[5]] = (c[l[5]] || 0) + 1; }); porSem.push(c); }
-    var nS = SW.length, cur = porSem[nS - 1], prv = nS > 1 ? porSem[nS - 2] : null, mx = 1, ord = [];
+    var nS = SW.length, mx = 1, ord = [];
     D.etapas.forEach(function (e, i) { var v = false; porSem.forEach(function (c) { if (c[i]) { v = true; mx = Math.max(mx, c[i]); } }); if (v) ord.push(i); });
-    var gDe = {}; A.forEach(function (l) { gDe[l[5]] = D.grupos[l[6]]; });
-    if (Aant) Aant.forEach(function (l) { if (!gDe[l[5]]) gDe[l[5]] = D.grupos[l[6]]; });
-    function tend(n, a) {
-      if (a == null) return '';
-      var d = n - a;
-      return d > 0 ? '<span class="td up">▲ ' + fmt(d) + '</span>' : d < 0 ? '<span class="td dn">▼ ' + fmt(-d) + '</span>' : '<span class="td eq">=</span>';
+    function cel(n, j, m) {
+      return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + fmt(n) + '</b><span class="tr"><i style="width:' + (100 * n / m) + '%;background:var(--blue)"></i></span></div></td>';
     }
-    function cel(n, j, g, m) {
-      return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + fmt(n) + '</b><span class="tr"><i style="width:' + (100 * n / m) + '%;background:' + g + '"></i></span></div></td>';
+    function atr(L) {
+      var t = L.filter(function (l) { return l[8] === 'T'; }); if (!t.length) return '<td class="atr"><span class="z">–</span></td>';
+      var mxd = Math.max.apply(null, t.map(function (l) { return l[9] || 0; }));
+      return '<td class="atr"><span class="pz t">' + fmt(t.length) + '</span><small>até ' + fmt(mxd) + ' dias</small></td>';
     }
-    var hd = '<tr><th class="nm">Etapa · grupo responsável</th>' + SW.map(function (k, j) {
+    var hd = '<tr><th class="nm">Etapa</th>' + SW.map(function (k, j) {
       return '<th class="wk' + (j === nS - 1 ? ' at' : '') + '" title="' + W[k].k + ' a ' + W[k].fim + ' · base de ' + D.datas[W[k].di].ref + '">' + W[k].rot + (j === nS - 1 ? ' <small>(atual)</small>' : '') + '</th>';
-    }).join('') + (prv ? '<th class="r">Na semana</th>' : '') + '</tr>';
-    var body = '', fases = {};
+    }).join('') + '<th class="r" title="RNCs com STATUS DA RNC (coluna K) = ATRASADO na semana selecionada">Atrasadas</th></tr>';
+    var body = '', fases = {}, nC = nS + 2;
     ord.forEach(function (i) { (fases[D.faseDe[i]] = fases[D.faseDe[i]] || []).push(i); });
     var tot = porSem.map(function () { return 0; });
+    var NOTA = { 0: 'RNCs novas: recém-registradas ou na avaliação de procedência' };
     Object.keys(fases).sort(function (a, b) { return a - b; }).forEach(function (f) {
-      var its = fases[f], ft = porSem.map(function (c) { return its.reduce(function (s, i) { return s + (c[i] || 0); }, 0); });
-      ft.forEach(function (n, j) { tot[j] += n; });
-      body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm">' + (+f + 1) + '. ' + esc(D.fases[f]) + '</td>' +
-        ft.map(function (n, j) { return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><b class="num">' + fmt(n) + '</b></td>'; }).join('') +
-        (prv ? '<td class="r">' + tend(ft[nS - 1], ft[nS - 2]) + '</td>' : '') + '</tr>';
-      its.forEach(function (i) {
-        var g = gDe[i] || 'Não informado', nm = curtaEtapa(D.etapas[i]); if (nm[1] && nm[1].toLowerCase() === g.toLowerCase()) nm[1] = '';
-        body += '<tr class="lin' + (st.etapa === i ? ' on' : '') + '" data-e="' + i + '" title="' + esc(D.etapas[i]) + '"><td class="nm"><div class="en"><i class="dot" style="background:' + cor(g) + '"></i><span><b>' + esc(nm[0]) + '</b>' + (nm[1] ? ' <span class="muted">· ' + esc(nm[1]) + '</span>' : '') + '<small>' + esc(g) + '</small></span></div></td>' +
-          porSem.map(function (c, j) { return cel(c[i] || 0, j, cor(g), mx); }).join('') +
-          (prv ? '<td class="r">' + tend(cur[i] || 0, prv[i] || 0) + '</td>' : '') + '</tr>';
+      body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm" colspan="' + nC + '">' + (+f + 1) + '. ' + esc(D.fases[f]) + (NOTA[f] ? ' <span class="nota">· ' + NOTA[f] + '</span>' : '') + '</td></tr>';
+      fases[f].forEach(function (i) {
+        var nm = curtaEtapa(D.etapas[i]);
+        porSem.forEach(function (c, j) { tot[j] += c[i] || 0; });
+        body += '<tr class="lin' + (st.etapa === i ? ' on' : '') + '" data-e="' + i + '" title="' + esc(D.etapas[i]) + '"><td class="nm"><b>' + esc(nm[0]) + '</b>' + (nm[1] ? ' · ' + esc(nm[1]) : '') + '</td>' +
+          porSem.map(function (c, j) { return cel(c[i] || 0, j, mx); }).join('') + atr(A.filter(function (l) { return l[5] === i; })) + '</tr>';
       });
     });
-    body += '<tr class="tot"><td class="nm">Total em andamento</td>' + tot.map(function (n, j) { return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><b class="num">' + fmt(n) + '</b></td>'; }).join('') +
-      (prv ? '<td class="r">' + tend(tot[nS - 1], tot[nS - 2]) + '</td>' : '') + '</tr>';
+    body += '<tr class="tot"><td class="nm">Total em andamento</td>' + tot.map(function (n, j) { return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><b class="num">' + fmt(n) + '</b></td>'; }).join('') + atr(A) + '</tr>';
     $('tabEt').innerHTML = '<thead>' + hd + '</thead><tbody>' + body + '</tbody>';
+
+    // prazo (coluna K) e dias após o prazo (coluna H)
+    prazo(A, Aant, refAnt);
 
     // grupos
     var gc = {}, ga = {};
@@ -561,6 +584,32 @@
     fontes();
   }
 
+  var FX = [[1, 5, '1 a 5 dias'], [6, 30, '6 a 30 dias'], [31, 60, '31 a 60 dias'], [61, 90, '61 a 90 dias'], [91, 180, '91 a 180 dias'], [181, 1e9, 'mais de 180']];
+  var PZ = { P: 'No prazo', T: 'Atrasadas', S: 'Sem prazo' };
+  function prazo(A, Aant, refAnt) {
+    var c = { P: 0, T: 0, S: 0 }, ca = { P: 0, T: 0, S: 0 };
+    A.forEach(function (l) { c[l[8]]++; }); if (Aant) Aant.forEach(function (l) { ca[l[8]]++; });
+    var t = A.filter(function (l) { return l[8] === 'T'; }).map(function (l) { return l[9] || 0; }).sort(function (a, b) { return a - b; });
+    var med = t.length ? t[Math.floor(t.length / 2)] : 0;
+    var vence = A.filter(function (l) { return l[8] === 'P' && l[9] != null && l[9] >= -3; }).length;
+    function tile(k, cls, det) {
+      return '<button type="button" class="pt ' + cls + (st.prazo === k ? ' on' : '') + '" data-pz="' + k + '"><div class="k"><span class="pz ' + cls + '" style="padding:0;width:10px;height:10px"></span>' + PZ[k] + '</div><div class="v display num">' + fmt(c[k]) + '</div>' +
+        '<div class="d">' + pct(c[k], A.length) + ' das em andamento' + (Aant ? ' · ' + delta(c[k], ca[k], k !== 'P') + ' vs ' + refAnt : '') + '</div>' + (det ? '<div class="d">' + det + '</div>' : '') + '</button>';
+    }
+    var mxf = Math.max.apply(null, FX.map(function (f) { return t.filter(function (d) { return d >= f[0] && d <= f[1]; }).length; }).concat([1]));
+    $('prz').innerHTML = tile('P', 'p', vence ? fmt(vence) + ' vencem em até 3 dias' : '') + tile('T', 't', t.length ? 'mediana de ' + fmt(med) + ' dias de atraso' : '') + tile('S', 's', 'etapa sem data de prazo') +
+      '<div class="fx"><div class="k">Atrasadas por tempo de atraso</div>' + FX.map(function (f) {
+        var n = t.filter(function (d) { return d >= f[0] && d <= f[1]; }).length;
+        return '<div class="row"><span>' + f[2] + '</span><span class="tr"><i style="width:' + (100 * n / mxf) + '%"></i></span><b>' + fmt(n) + '</b></div>';
+      }).join('') + '</div>';
+    $('przNota').innerHTML = 'Situação de cada RNC em andamento pela coluna K (STATUS DA RNC): no prazo, atrasada ou sem prazo. Os dias de atraso são contados da data do prazo da etapa atual (coluna H) até a data da base (' + D.datas[W[st.wi].di].ref + '). Clique num quadro para filtrar a lista.';
+  }
+  function prazoTxt(l) {
+    if (l[8] === 'T') return '<span class="pz t">Atrasada há ' + fmt(l[9] || 0) + ' dia' + ((l[9] || 0) === 1 ? '' : 's') + '</span>';
+    if (l[8] === 'P') return '<span class="pz p">' + (l[9] == null ? 'No prazo' : l[9] === 0 ? 'No prazo · vence hoje' : 'No prazo · vence em ' + fmt(-l[9]) + ' dia' + (l[9] === -1 ? '' : 's')) + '</span>';
+    return '<span class="pz s">Sem prazo</span>';
+  }
+
   var mapas = {};
   function mapa(di) { if (!mapas[di]) { var m = {}; D.datas[di].linhas.forEach(function (l) { m[l[0]] = l; }); mapas[di] = m; } return mapas[di]; }
   function etapaEm(rnc, di) {
@@ -577,7 +626,8 @@
       if (st.etapa >= 0 && l[5] !== st.etapa) return false;
       if (st.grupo && D.grupos[l[6]] !== st.grupo) return false;
       if (st.emp && D.empresas[l[7]] !== st.emp) return false;
-      if (q && (l[0] + ' ' + D.empresas[l[7]] + ' ' + (l[8] || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (st.prazo && l[8] !== st.prazo) return false;
+      if (q && (l[0] + ' ' + D.empresas[l[7]] + ' ' + (l[10] || '') + ' ' + (l[12] || '')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return D.faseDe[a[5]] - D.faseDe[b[5]] || a[5] - b[5] || (a[0] < b[0] ? -1 : 1); });
     var fs = [];
@@ -585,12 +635,13 @@
     if (st.etapa >= 0) fs.push(['etapa', 'Etapa: ' + D.etapas[st.etapa]]);
     if (st.grupo) fs.push(['grupo', 'Grupo: ' + st.grupo]);
     if (st.emp) fs.push(['emp', 'Contratada: ' + st.emp]);
+    if (st.prazo) fs.push(['prazo', 'Prazo: ' + PZ[st.prazo]]);
     $('filtros').innerHTML = fs.map(function (f) { return '<span class="f">' + esc(f[1]) + '<button type="button" data-x="' + f[0] + '" aria-label="Tirar filtro">×</button></span>'; }).join('');
     var MAX = 300, V = F.slice(0, MAX);
     var sems = []; for (var k = 0; k <= wi; k++) sems.push(k);
     $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th>' +
       sems.map(function (k) { return '<th class="sem' + (k === wi ? ' atual' : '') + '" title="Base de ' + D.datas[W[k].di].ref + '">Etapa · ' + W[k].rot.toLowerCase() + '</th>'; }).join('') +
-      '<th>Grupo</th>' + (ult ? '<th>Título</th>' : '') + '</tr></thead><tbody>' +
+      '<th>Grupo</th><th>Prazo</th>' + (ult ? '<th>Título</th>' : '') + '</tr></thead><tbody>' +
       V.map(function (l) {
         var prev = null;
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
@@ -598,16 +649,19 @@
             var o = k === wi ? l : mapa(W[k].di)[l[0]], cod = o ? o[4] + o[5] : '', mud = prev !== null && cod !== prev; prev = cod;
             return '<td class="sem' + (k === wi ? ' atual' : '') + (mud ? ' mud' : '') + '">' + etapaEm(l[0], W[k].di) + '</td>';
           }).join('') +
-          '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td>' + (ult ? '<td>' + esc(l[8] || '') + '</td>' : '') + '</tr>';
+          '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td><td>' + prazoTxt(l) + '</td>' +
+          (ult ? '<td>' + esc(l[10] || '') + (l[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td>' : '') + '</tr>' +
+          (ult && l[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="' + (sems.length + 6) + '"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(l[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
-    $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. O título só está disponível na base mais recente.');
+    $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. O título e a descrição só estão disponíveis na base mais recente.');
   }
 
   function fontes() {
     $('metodo').innerHTML = [
       'Escopo igual ao do <a href="../avanco-geral/">Avanço para certificação</a>: Regional 1, Pacotes 1 a 3 pela coluna Pacote, mais as RNCs de Superestrutura (Lote 1 e Arranque) distribuídas pelo km citado no título ou na descrição. Superestrutura sem km nem pacote aparece só em “Todos”; com km do Pacote 4 em diante fica fora.',
       '<b>Identificadas pela OIA:</b> coluna D (Identificado por) = OIA, o mesmo filtro do indicador de RNCs do avanço. <b>Visão geral:</b> todas as origens (OIA, VALE e CONTRATADA), mesmo escopo.',
-      'Etapa = coluna E; grupo responsável = coluna F. <b>Resolvidas</b> = etapa Encerrado ou Cancelado (as duas têm STATUS DA RNC = ENCERRADA). Prazos não entram: toda RNC em andamento precisa ser resolvida.',
+      'Etapa = coluna E; grupo responsável = coluna F. <b>Resolvidas</b> = etapa Encerrado ou Cancelado (as duas têm STATUS DA RNC = ENCERRADA). A fase de <b>Registro</b> (registro da NC e avaliação de procedência) reúne as RNCs novas.',
+      '<b>Prazo:</b> coluna K (STATUS DA RNC) das RNCs em andamento: NO PRAZO, ATRASADO ou SEM PRAZO. Dias de atraso = data da base menos o Prazo da etapa (coluna H), que é o prazo da etapa em que a RNC está.',
       '<b>Semanas</b> de segunda a domingo. Quando há mais de uma base na mesma semana (ex.: 16/11 e 18/11), vale a mais recente; na lista de RNCs, a borda laranja marca a semana em que a RNC mudou de etapa.',
       'As bases de 16/11 e 18/11 trazem nomes antigos de algumas etapas (ex.: “Avaliação da proposta de disposição - OIA”); eles foram unificados com o nome atual (“Avaliar e dar parecer sobre a proposta - OIA”).'
     ].map(function (s) { return '<li>' + s + '</li>'; }).join('');
@@ -631,6 +685,12 @@
     $('tabEmp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin'); if (!t) return; var e = t.getAttribute('data-emp'); st.emp = st.emp === e ? '' : e; render(); irLista(); });
     $('grp').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; render(); irLista(); });
     $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'fase') st.fase = -1; else if (x === 'etapa') st.etapa = -1; else st[x] = ''; render(); });
+    $('prz').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-pz]'); if (!b) return; var k = b.getAttribute('data-pz'); st.prazo = st.prazo === k ? '' : k; render(); irLista(); });
+    $('lista').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button.vd'); if (!b) return;
+      var r = b.getAttribute('data-r'), tr = [].filter.call($('lista').querySelectorAll('tr.desc'), function (x) { return x.getAttribute('data-r') === r; })[0]; if (!tr) return;
+      var abre = tr.hidden; tr.hidden = !abre; b.textContent = abre ? 'ocultar descrição' : 'ver descrição'; b.setAttribute('aria-expanded', abre ? 'true' : 'false');
+    });
     $('busca').addEventListener('input', function () { st.q = this.value; lista(abertas(escopo(W[st.wi].di))); });
   }
   function irLista() { var el = $('lista'); if (el && el.getBoundingClientRect().top > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
