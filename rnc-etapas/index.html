@@ -244,6 +244,7 @@
   table.et tr.fase td.wk b{font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;}
   table.et tr.fase[data-f]{cursor:pointer;} table.et tr.fase.on td{background:color-mix(in srgb,var(--blue) 16%,var(--paper));}
   table.et tr.tot td.wk b{font-size:14px;}
+  table.et tr.fase[data-g]{cursor:pointer;} table.et tr.fase.gr td .chip{font-size:12px;font-weight:700;}
   .en{display:flex;gap:9px;align-items:flex-start;} .en .dot{margin:5px 0 0;flex:0 0 10px;}
   .en small{display:block;font-size:11.5px;color:var(--ink-soft);}
   .td{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}
@@ -362,9 +363,12 @@
   <section class="card"><div class="prz" id="prz"></div></section>
 
   <h2 class="sec">Avanço por etapa</h2>
-  <p class="visnota" id="flowNota">RNCs em andamento em cada etapa, semana a semana. A coluna destacada é a semana atual; as anteriores ficam mais claras, e todas as barras usam a mesma escala. A fase de Registro reúne as RNCs novas. A situação de prazo de cada etapa está no quadro seguinte. Clique numa fase ou etapa para filtrar a lista no fim da página.</p>
+  <p class="visnota" id="flowNota">RNCs em andamento em cada etapa, semana a semana. A coluna destacada é a semana atual; as anteriores ficam mais claras, e todas as barras usam a mesma escala. A fase de Registro reúne as RNCs novas. Use “Grupo responsável” para ver as etapas separadas por quem precisa agir. A situação de prazo de cada etapa está no quadro seguinte. Clique numa fase ou etapa para filtrar a lista no fim da página.</p>
   <div class="flow" id="flow"></div>
   <section class="card" style="margin-top:16px">
+    <div class="ctrl" style="margin:0 0 10px"><span class="lab">Agrupar o quadro por</span><div class="seg" id="estr">
+      <button type="button" data-s="fase" class="on">Fase</button><button type="button" data-s="grupo">Grupo responsável</button>
+    </div></div>
     <div class="tablewrap"><table class="et" id="tabEt"></table></div>
   </section>
 
@@ -414,7 +418,7 @@
 <script>
 (function () {
   'use strict';
-  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '' };
+  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase' };
   var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
   function cor(g) { return 'var(' + (COR_G[g] || '--g-ni') + ')'; }
   function $(id) { return document.getElementById(id); }
@@ -498,16 +502,34 @@
     for (var k = k0; k <= wi; k++) { SW.push(k); var c = {}; abertas(escopo(W[k].di)).forEach(function (l) { c[l[5]] = (c[l[5]] || 0) + 1; }); porSem.push(c); }
     var nS = SW.length, mx = 1, ord = [];
     D.etapas.forEach(function (e, i) { var v = false; porSem.forEach(function (c) { if (c[i]) { v = true; mx = Math.max(mx, c[i]); } }); if (v) ord.push(i); });
-    function cel(n, j, m) {
-      return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + fmt(n) + '</b><span class="tr"><i style="width:' + (100 * n / m) + '%;background:var(--blue)"></i></span></div></td>';
+    function cel(n, j, m, c) {
+      return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + fmt(n) + '</b><span class="tr"><i style="width:' + (100 * n / m) + '%;background:' + (c || 'var(--blue)') + '"></i></span></div></td>';
     }
-    var hd = '<tr><th class="nm">Etapa</th>' + SW.map(function (k, j) {
+    var hd = '<tr><th class="nm">' + (st.estr === 'grupo' ? 'Grupo responsável · etapa' : 'Etapa') + '</th>' + SW.map(function (k, j) {
       return '<th class="wk' + (j === nS - 1 ? ' at' : '') + '" title="' + W[k].k + ' a ' + W[k].fim + ' · base de ' + D.datas[W[k].di].ref + '">' + W[k].rot + (j === nS - 1 ? ' <small>(atual)</small>' : '') + '</th>';
     }).join('') + '</tr>';
     var body = '', fases = {}, nC = nS + 1;
     ord.forEach(function (i) { (fases[D.faseDe[i]] = fases[D.faseDe[i]] || []).push(i); });
     var tot = porSem.map(function () { return 0; });
     var NOTA = { 0: 'RNCs novas: recém-registradas ou na avaliação de procedência' };
+    if (st.estr === 'grupo') {
+      // grupo responsável de cada etapa (coluna F): o mais frequente nas semanas mostradas
+      var gc = {};
+      for (var k2 = k0; k2 <= wi; k2++) abertas(escopo(W[k2].di)).forEach(function (l) { var x = gc[l[5]] = gc[l[5]] || {}; x[l[6]] = (x[l[6]] || 0) + 1; });
+      var gDe = {}, gOrd = [], gEt = {};
+      ord.forEach(function (i) { var x = gc[i], g = +Object.keys(x).sort(function (a, b) { return x[b] - x[a]; })[0]; gDe[i] = g; if (!gEt[g]) { gEt[g] = []; gOrd.push(g); } gEt[g].push(i); });
+      gOrd.forEach(function (g) {
+        var nmG = D.grupos[g], sub = porSem.map(function (c) { return gEt[g].reduce(function (a, i) { return a + (c[i] || 0); }, 0); });
+        body += '<tr class="fase gr' + (st.grupo === nmG ? ' on' : '') + '" data-g="' + esc(nmG) + '"><td class="nm"><span class="chip" style="color:inherit"><i style="background:' + cor(nmG) + '"></i>' + esc(nmG) + '</span></td>' +
+          sub.map(function (n, j) { return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><b class="num">' + fmt(n) + '</b></td>'; }).join('') + '</tr>';
+        gEt[g].forEach(function (i) {
+          var nm = curtaEtapa(D.etapas[i]);
+          porSem.forEach(function (c, j) { tot[j] += c[i] || 0; });
+          body += '<tr class="lin' + (st.etapa === i ? ' on' : '') + '" data-e="' + i + '" title="' + esc(D.etapas[i]) + '"><td class="nm"><b>' + esc(nm[0]) + '</b>' + (nm[1] ? ' · ' + esc(nm[1]) : '') + ' <span class="muted">· fase ' + (D.faseDe[i] + 1) + '</span></td>' +
+            porSem.map(function (c, j) { return cel(c[i] || 0, j, mx, cor(nmG)); }).join('') + '</tr>';
+        });
+      });
+    } else
     Object.keys(fases).sort(function (a, b) { return a - b; }).forEach(function (f) {
       body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm" colspan="' + nC + '">' + (+f + 1) + '. ' + esc(D.fases[f]) + (NOTA[f] ? ' <span class="nota">· ' + NOTA[f] + '</span>' : '') + '</td></tr>';
       fases[f].forEach(function (i) {
@@ -711,9 +733,9 @@
     });
   }
   function ligar() {
-    seg('vis', 'data-v', 'vis'); seg('pac', 'data-p', 'pac'); seg('fre', 'data-f', 'fre'); seg('dat', 'data-w', 'wi', Number);
+    seg('vis', 'data-v', 'vis'); seg('pac', 'data-p', 'pac'); seg('fre', 'data-f', 'fre'); seg('dat', 'data-w', 'wi', Number); seg('estr', 'data-s', 'estr');
     $('flow').addEventListener('click', function (ev) { var b = ev.target.closest('.ph'); if (!b) return; var f = +b.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); });
-    function porEtapa(ev) { var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; render(); irLista(); }
+    function porEtapa(ev) { var gz = ev.target.closest('tr.fase[data-g]'); if (gz) { var g = gz.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; st.etapa = -1; render(); irLista(); return; } var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; render(); irLista(); }
     $('tabEt').addEventListener('click', porEtapa); $('tabPz').addEventListener('click', porEtapa); $('tabPac').addEventListener('click', porEtapa);
     $('tabEmp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin'); if (!t) return; var e = t.getAttribute('data-emp'); st.emp = st.emp === e ? '' : e; render(); irLista(); });
     $('grp').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; render(); irLista(); });
