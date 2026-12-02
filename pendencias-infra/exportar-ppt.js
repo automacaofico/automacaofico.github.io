@@ -3,7 +3,7 @@
  * fotos e imagens do modelo são lidas da pasta "Consolidado" escolhida pelo usuário
  * (Atualização › Consolidado, sincronizada pelo OneDrive), que contém:
  *   Fotos/<ID>_Pendencia.* e <ID>_Resolucao.*   → colunas "Registro fotográfico (INFRA)" e "(FICO)"
- *   Modelo PPT/capa.jpg, sumario.jpg, fluxo.jpg, logo-vale.png
+ *   Modelo PPT/capa.jpg, sumario.jpg, fluxo.jpg, logo-vale.png, encerramento.jpg (último slide)
  * Estrutura (igual à apresentação semanal): Capa · Sumário · Fluxo · Avanço · Pendências por pacote ·
  * Pendência não conforme · Novas pendências · Retornos/Pontos de atenção/Próximos passos (estes 3 para preencher).
  */
@@ -327,7 +327,7 @@
       progresso(`Preparando fotos ${++feitas}/${precisa.length}…`);
     }
     const mod = {};
-    for (const [k, nome] of [['capa', 'capa.jpg'], ['sumario', 'sumario.jpg'], ['fluxo', 'fluxo.jpg'], ['logo', 'logo-vale.png']]) {
+    for (const [k, nome] of [['capa', 'capa.jpg'], ['sumario', 'sumario.jpg'], ['fluxo', 'fluxo.jpg'], ['logo', 'logo-vale.png'], ['encerramento', 'encerramento.jpg']]) {
       if (modelo.has(nome)) { try { mod[k] = await bruto(modelo.get(nome)); } catch (e) { console.warn('Imagem do modelo ignorada', nome, e); } }
     }
 
@@ -355,6 +355,7 @@
     novasPendencias(pres, mod.logo, novas);
     if (pontos.length) acompanhamento(pres, mod.logo, pontos, dados);
     retornos(pres, mod.logo, dataRetornos);
+    if (mod.encerramento) pres.addSlide().addImage({ data: mod.encerramento.data, x: 0, y: 0, w: W, h: H, altText: 'Encerramento' });
 
     const reuniao = proximaReuniao(hoje);
     const nome = `Reunião INFRA ${String(reuniao.getDate()).padStart(2, '0')}.${String(reuniao.getMonth() + 1).padStart(2, '0')}.pptx`;

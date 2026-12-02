@@ -454,17 +454,23 @@ function renderAll(){
   $('#pCancel').onclick = () => dlg.close();
   $('#pPasta').onchange = e => {
     const fs = [...e.target.files], fotos = fs.filter(f => /\/Fotos\//i.test('/' + f.webkitRelativePath)).length, mod = fs.filter(f => /\/Modelo PPT\//i.test('/' + f.webkitRelativePath)).length;
-    $('#pInfo').textContent = fs.length ? `${fotos} fotos e ${mod} imagens do modelo encontradas.` + (!fotos ? ' Atenção: não achei a subpasta “Fotos” — confira se escolheu a pasta Consolidado.' : '') : 'Nenhuma pasta selecionada.';
+    const pts = fs.some(f => /^pontos de aten[çc][ãa]o\.xlsx$/i.test(f.name.normalize('NFC')));
+    $('#pInfo').textContent = fs.length ? `${fotos} fotos, ${mod} imagens do modelo` + (pts ? ' e a planilha de pontos de atenção encontradas.' : ' encontradas — planilha “Pontos de atenção.xlsx” não encontrada.')
+      + (!fotos ? ' Atenção: não achei a subpasta “Fotos” — confira se escolheu a pasta Consolidado.' : '') : 'Nenhuma pasta selecionada.';
   };
   $('#fPpt').onsubmit = async e => {
     e.preventDefault();
     const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, parseInt(v, 10)); };
+    // sem a pasta Consolidado o PPT sairia sem fluxo, fotos e pontos de atenção: não gera
+    if (![...$('#pPasta').files].some(f => /\/Fotos\//i.test('/' + f.webkitRelativePath))) {
+      setSt('Escolha a pasta Consolidado no passo 1 (ela contém Fotos, Modelo PPT e Pontos de atenção.xlsx) antes de gerar o PPT.', 'erro'); return;
+    }
     go.disabled = true; setSt('Preparando…');
     try {
       const arquivos = [...$('#pPasta').files].map(f => ({ path: f.webkitRelativePath, file: f }));
       const dv = $('#pData').value; const dataRetornos = dv ? new Date(dv + 'T12:00:00') : null;
       const r = await window.exportarPptInfra({ dados: DATA, arquivos, antigas: num('#pAnt'), novas: num('#pNov'), naoConformes: num('#pNc'), dataRetornos, progresso: t => setSt(t) });
-      setSt(`Pronto: ${r.arquivo} baixado — ${r.itens} pendências aguardando validação, ${r.fotos} fotos.` + (r.semFoto.length ? ` Sem foto: ${r.semFoto.join(', ')}.` : ''), 'ok');
+      setSt(`Pronto: ${r.arquivo} baixado — ${r.itens} pendências aguardando validação, ${r.fotos} fotos, ${r.pontos} pontos de atenção/próximos passos da reunião anterior.` + (r.semFoto.length ? ` Sem foto: ${r.semFoto.join(', ')}.` : ''), 'ok');
     } catch (err) { console.error(err); setSt('Não foi possível gerar o PPT: ' + err.message, 'erro'); }
     finally { go.disabled = false; }
   };
