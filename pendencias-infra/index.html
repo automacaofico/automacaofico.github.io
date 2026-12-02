@@ -71,7 +71,7 @@
   .pills button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,.exp:focus-visible{outline:2px solid var(--orange);outline-offset:2px;}
 
   /* KPIs */
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px;}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:18px;}
   .kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);border-top:3px solid var(--kc,var(--blue));}
   .kpi .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);display:flex;align-items:center;gap:7px;}
   .kpi .v{font-size:46px;line-height:1.05;margin-top:6px;}
@@ -172,6 +172,7 @@
   .btn:disabled{opacity:.55;cursor:progress;}
   footer{border-top:1px solid var(--line);margin-top:20px;padding:22px 28px 30px;text-align:center;font-size:12px;color:var(--ink-soft);}
 
+  @media (max-width:1100px){ .kpis{grid-template-columns:repeat(3,1fr);} }
   @media (max-width:900px){ .kpis{grid-template-columns:repeat(2,1fr);} .pgrid{grid-template-columns:1fr;} .two{grid-template-columns:1fr;} }
   @media (max-width:760px){ .pk{grid-template-columns:1fr;} }
   @media (max-width:520px){ .pk .tri{grid-template-columns:1fr;grid-template-rows:none;row-gap:10px;} .pk .tri > div{grid-row:auto;grid-template-rows:none;grid-template-columns:1fr auto;align-items:center;column-gap:10px;} .pk .tri .mb{grid-column:1/-1;} .pk .tri .p{grid-column:1;} .pk .tri .v{grid-row:1;grid-column:2;} }
@@ -316,6 +317,7 @@ function renderKpis(c){
     {t:'Total de pendências', v:c.total, s: PAC ? shortPac(PAC) : 'Pacotes 01 a 03', cv:'--blue'},
     {t:'Concluídas', v:concl, s:`${pct(concl, c.total).toLocaleString('pt-BR')}% do total`, cv:'--navy'},
     {t:'Validadas INFRA', v:c.validada + c.monitoramento, s:`${fmt(c.validada)} validadas + ${fmt(c.monitoramento)} em monitoramento · ${pct(c.validada + c.monitoramento, c.total).toLocaleString('pt-BR')}% do total`, cv:'--k-va'},
+    {t:'Em monitoramento (INFRA)', v:c.monitoramento, s:`Já incluídas nas ${fmt(c.validada + c.monitoramento)} validadas`, cv:'--k-mo'},
     {t:'Pendente validação INFRA', v:c.pendente_validacao, s:`Concluídas aguardando validação · de ${fmt(concl)} concluídas`, cv:'--k-pv'},
   ];
   $('#kpis').innerHTML = k.map(x => `<div class="kpi" style="--kc:var(${x.cv})"><div class="t">${sw(x.cv)}${x.t}</div><div class="v display num">${fmt(x.v)}</div><div class="s">${x.s}</div></div>`).join('');
