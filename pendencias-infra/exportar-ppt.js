@@ -68,7 +68,9 @@
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.18, fill: { color: o.corpoEscuro ? VERDE : CLARO }, line: { color: o.corpoEscuro ? VERDE : CLARO },
       shadow: { type: 'outer', color: '000000', opacity: 0.25, blur: 3, offset: 1.5, angle: 90 } });
     s.addText(cab, { shape: pres.shapes.RECTANGLE, x, y, w, h: hc, fill: { color: VERDE }, line: { color: VERDE }, fontFace: FONTE, fontSize: o.sizeCab || 32, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0.05 });
-    s.addText(valor, { x, y: y + hc, w, h: h - hc, fontFace: FONTE, fontSize: o.sizeVal || 36, bold: true, color: o.corpoEscuro ? 'FFFFFF' : VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+    const cor = o.corpoEscuro ? 'FFFFFF' : VERDE;
+    const txt = o.sub ? [{ text: valor, options: { breakLine: true } }, { text: o.sub, options: { fontSize: o.sizeSub || 20, bold: false } }] : valor;
+    s.addText(txt, { x, y: y + hc, w, h: h - hc, fontFace: FONTE, fontSize: o.sizeVal || 36, bold: true, color: cor, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
   }
   function seta(pres, s, x, y, w) {
     s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color: '1F4E79', width: 3, endArrowType: 'triangle' } });
@@ -98,25 +100,35 @@
     s.addText('+', { x: 3.93, y: 4.08, w: 5.13, h: 0.42, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     caixa(pres, s, 1.37, 4.55, 2.37, 0.8, 'Novas', { escuro: true, size: 28 });
     caixa(pres, s, 3.95, 4.55, 5.13, 0.8, fmt(novas), { escuro: true, size: 28 });
-    cartao(pres, s, 9.52, 2.28, 7.68, 3.2, 'Total Validadas', fmt(n.validadas), { sizeCab: 36, sizeVal: 36 });
-    // Avanço = validadas ÷ antigas (definição da reunião INFRA)
-    cartao(pres, s, 17.52, 2.28, 7.85, 3.2, 'Avanço', antigas ? pctTxt(n.validadas, antigas) : '—', { sizeCab: 36, sizeVal: 36 });
+    // "Monitoramento" (status acordado na reunião de 27/11/2026) soma às validadas no total e no avanço
+    const vm = n.validadas + n.monitoramento;
+    cartao(pres, s, 9.52, 2.28, 7.68, 3.2, 'Total Validadas', fmt(vm),
+      { sizeCab: 36, sizeVal: 36, sub: `${fmt(n.validadas)} validadas + ${fmt(n.monitoramento)} em monitoramento` });
+    // Avanço = (validadas + monitoramento) ÷ antigas (definição da reunião INFRA)
+    cartao(pres, s, 17.52, 2.28, 7.85, 3.2, 'Avanço', antigas ? pctTxt(vm, antigas) : '—', { sizeCab: 36, sizeVal: 36 });
     caixa(pres, s, 1.3, 5.82, 24.07, 0.8, 'Pendências validadas por pacote', { escuro: true, size: 32, reto: true });
     const xs = [1.28, 10.35, 18.58];
     n.porPacote.forEach((p, i) => {
       const x = xs[i] ?? (1.28 + i * 8.6);
       caixa(pres, s, x, 6.97, 2.38, 0.75, p.nome.replace('Pacote 0', 'Pacote '), { escuro: true, size: 28 });
       seta(pres, s, x + 2.52, 7.345, 0.8);
-      caixa(pres, s, x + 3.52, 6.97, 3.2, 0.75, fmt(p.validadas), { size: 28 });
+      caixa(pres, s, x + 3.52, 6.97, 3.2, 0.75, fmt(p.validadas + p.monitoramento), { size: 28 });
+      if (n.monitoramento) s.addText(`${fmt(p.validadas)} validadas + ${fmt(p.monitoramento)} em monitoramento`,
+        { x, y: 7.78, w: 6.72, h: 0.45, fontFace: FONTE, fontSize: 18, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     });
     s.addText('Resumo das pendências concluídas vs Aguardando validação da INFRA', { x: 1.37, y: 8.6, w: 23.5, h: 0.95, fontFace: FONTE, fontSize: 46, bold: true, color: VERDE, margin: 0, valign: 'middle', isTextBox: true });
-    cartao(pres, s, 1.48, 10.35, 6.18, 1.53, 'Concluídas e aguardando validação INFRA', fmt(n.aguardando), { hc: 0.53, sizeCab: 20, sizeVal: 32, corpoEscuro: true });
-    s.addText('+', { x: 7.66, y: 10.75, w: 1.44, h: 0.6, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-    cartao(pres, s, 9.1, 10.33, 6.17, 1.55, 'Total Validadas pela INFRA', fmt(n.validadas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
-    s.addText('=', { x: 7.66, y: 11.95, w: 1.44, h: 0.6, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+    // Aguardando + Validadas + Em monitoramento = Total concluídas pela Vale
+    const mais = (x) => s.addText('+', { x, y: 10.75, w: 0.95, h: 0.6, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+    const cb = { hc: 0.78, sizeCab: 18, sizeVal: 32 };
+    cartao(pres, s, 1.37, 10.0, 4.0, 1.85, 'Concluídas e aguardando validação INFRA', fmt(n.aguardando), { ...cb, corpoEscuro: true });
+    mais(5.37);
+    cartao(pres, s, 6.32, 10.0, 4.0, 1.85, 'Total Validadas pela INFRA', fmt(n.validadas), { ...cb });
+    mais(10.32);
+    cartao(pres, s, 11.27, 10.0, 4.0, 1.85, 'Em monitoramento (INFRA)', fmt(n.monitoramento), { ...cb });
+    s.addText('=', { x: 7.66, y: 12.0, w: 1.44, h: 0.6, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     cartao(pres, s, 1.37, 12.73, 13.9, 1.55, 'Total Concluídas pela Vale', fmt(n.concluidas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
     s.addText('}', { x: 15.55, y: 10.6, w: 1.3, h: 3.0, fontFace: FONTE, fontSize: 150, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-    cartao(pres, s, 17.13, 11.33, 8.43, 1.55, 'Avanço das validadas vs concluídas', pctTxt(n.validadas, n.concluidas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
+    cartao(pres, s, 17.13, 11.33, 8.43, 1.55, 'Avanço das validadas vs concluídas', pctTxt(vm, n.concluidas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
     if (n.outro) s.addNotes(`${n.outro} item concluído com outro conteúdo na coluna Validação INFRA (ex.: foto) não entra em "aguardando" nem em "validadas".`);
   }
 
@@ -238,10 +250,12 @@
     const pacotes = dados.pacotes.map(p => p.pacote);
     const cnt = (f) => dados.itens.filter(f).length;
     const n = {
-      validadas: cnt(i => i.cat === 'validada'), aguardando: pendentes.length, outro: cnt(i => i.cat === 'outro'),
-      porPacote: pacotes.map(p => ({ nome: p, validadas: cnt(i => i.pacote === p && i.cat === 'validada') })),
+      validadas: cnt(i => i.cat === 'validada'), monitoramento: cnt(i => i.cat === 'monitoramento'),
+      aguardando: pendentes.length, outro: cnt(i => i.cat === 'outro'),
+      porPacote: pacotes.map(p => ({ nome: p, validadas: cnt(i => i.pacote === p && i.cat === 'validada'),
+        monitoramento: cnt(i => i.pacote === p && i.cat === 'monitoramento') })),
     };
-    n.concluidas = n.validadas + n.aguardando;
+    n.concluidas = n.validadas + n.monitoramento + n.aguardando;
 
     capa(pres, mod.capa, proximaReuniao(hoje));
     imagemCheia(pres, mod.sumario, 'Sumário', 'Sumário:', ['Fluxo de Pendências INFRA', 'Avanço e evolução das pendências', 'Estratificação das pendências concluídas por pacote', 'Pendência não conforme e novas pendências', 'Retornos, pontos de atenção e próximos passos'], mod.logo);

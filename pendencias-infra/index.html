@@ -16,7 +16,7 @@
     --bg:#eef2f8; --paper:#ffffff; --ink:#16233a; --ink-mid:#45566f; --ink-soft:#7c8aa3;
     --line:#d7e0ee; --good:#1f7a4d; --good-bg:#e1f3ea; --warn:#a8620f; --warn-bg:#fbeed9;
     --track:#e3e9f3; --hover:#f4f7fc;
-    --k-nc:#e07d12; --k-pv:#3578bc; --k-va:#1f7a4d; --k-ou:#9aa6ba;
+    --k-nc:#e07d12; --k-pv:#3578bc; --k-va:#1f7a4d; --k-mo:#7b57c2; --k-ou:#9aa6ba;
     --shadow:0 1px 2px rgba(16,32,58,.06), 0 14px 32px -16px rgba(16,32,58,.28);
   }
   @media (prefers-color-scheme: dark){
@@ -26,7 +26,7 @@
       --bg:#0e1626; --paper:#151f34; --ink:#eef2f8; --ink-mid:#b7c3d9; --ink-soft:#8d9bb5;
       --line:#263a55; --good:#6fd39c; --good-bg:#123425; --warn:#e8b573; --warn-bg:#3a2c11;
       --track:#22324d; --hover:#1b2740;
-      --k-nc:#f8ab52; --k-pv:#6fa1d8; --k-va:#6fd39c; --k-ou:#7d8aa3;
+      --k-nc:#f8ab52; --k-pv:#6fa1d8; --k-va:#6fd39c; --k-mo:#b69cf0; --k-ou:#7d8aa3;
       --shadow:0 1px 2px rgba(0,0,0,.4), 0 14px 32px -16px rgba(0,0,0,.6);
     }
   }
@@ -36,7 +36,7 @@
     --bg:#0e1626; --paper:#151f34; --ink:#eef2f8; --ink-mid:#b7c3d9; --ink-soft:#8d9bb5;
     --line:#263a55; --good:#6fd39c; --good-bg:#123425; --warn:#e8b573; --warn-bg:#3a2c11;
     --track:#22324d; --hover:#1b2740;
-    --k-nc:#f8ab52; --k-pv:#6fa1d8; --k-va:#6fd39c; --k-ou:#7d8aa3;
+    --k-nc:#f8ab52; --k-pv:#6fa1d8; --k-va:#6fd39c; --k-mo:#b69cf0; --k-ou:#7d8aa3;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 14px 32px -16px rgba(0,0,0,.6);
   }
   *{box-sizing:border-box;}
@@ -96,7 +96,7 @@
   .pgrid{grid-template-columns:1fr !important;}
   .pk{display:grid !important;grid-template-columns:210px 1fr;gap:16px 22px;align-items:stretch;}
   .pk .lft{display:flex;flex-direction:column;gap:8px;min-width:0;}
-  .pk .tri{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto auto auto;column-gap:12px;}
+  .pk .tri{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto auto auto auto;column-gap:12px;}
   /* subgrid: rótulo, número, % e barra ficam na mesma linha nos 3 quadros, mesmo se um rótulo quebrar mais */
   .pk .tri > div{border:1px solid var(--line);border-radius:10px;padding:12px 14px 11px;display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:5px;align-content:start;min-width:0;}
   .pk .tri .l{align-self:start;} .pk .tri .v,.pk .tri .p,.pk .tri .mb{align-self:end;}
@@ -210,7 +210,7 @@
         <label class="fld">2. Antigas <span>opcional</span><input type="number" id="pAnt" min="0" inputmode="numeric" placeholder="ex.: 342"></label>
         <label class="fld">Novas <span>opcional</span><input type="number" id="pNov" min="0" inputmode="numeric" placeholder="ex.: 10"></label>
       </div>
-      <p class="hint">Antigas e Novas preenchem o “Total Pendências INFRA S.A”; o “Avanço” é validadas ÷ antigas. Novas também define as linhas do slide “Novas pendências”. Em branco, saem como “—” para você preencher no PowerPoint.</p>
+      <p class="hint">Antigas e Novas preenchem o “Total Pendências INFRA S.A”; o “Avanço” é (validadas + em monitoramento) ÷ antigas. Novas também define as linhas do slide “Novas pendências”. Em branco, saem como “—” para você preencher no PowerPoint.</p>
       <div class="two-in">
         <label class="fld">3. Não conformes <span>quantidade (opcional)</span><input type="number" id="pNc" min="0" inputmode="numeric" placeholder="ex.: 1"></label>
         <label class="fld">Retornos da reunião de <span>data da reunião anterior</span><input type="date" id="pData"></label>
@@ -267,6 +267,7 @@ const CATS = [
   {k:'nao_concluida',      n:'Não concluídas',                cv:'--k-nc'},
   {k:'pendente_validacao', n:'Concluídas – pendente validação INFRA', cv:'--k-pv'},
   {k:'validada',           n:'Validadas INFRA',               cv:'--k-va'},
+  {k:'monitoramento',      n:'Em monitoramento (INFRA)',      cv:'--k-mo'},
   {k:'outro',              n:'Concluídas – outro conteúdo na validação', cv:'--k-ou'},
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.k, c]));
@@ -309,11 +310,12 @@ function renderPills(){
 }
 
 function renderKpis(c){
-  const concl = c.status_concluido;   // só Status = Concluído (itens validados com outro status, ex.: Monitoramento, ficam de fora)
+  // Concluídas = validadas + em monitoramento (INFRA) + pendentes de validação — mesmo "Total Concluídas pela Vale" do PPT
+  const concl = c.validada + c.monitoramento + c.pendente_validacao;
   const k = [
     {t:'Total de pendências', v:c.total, s: PAC ? shortPac(PAC) : 'Pacotes 01 a 03', cv:'--blue'},
     {t:'Concluídas', v:concl, s:`${pct(concl, c.total).toLocaleString('pt-BR')}% do total`, cv:'--navy'},
-    {t:'Validadas INFRA', v:c.validada, s:`${pct(c.validada, c.total).toLocaleString('pt-BR')}% do total`, cv:'--k-va'},
+    {t:'Validadas INFRA', v:c.validada + c.monitoramento, s:`${fmt(c.validada)} validadas + ${fmt(c.monitoramento)} em monitoramento · ${pct(c.validada + c.monitoramento, c.total).toLocaleString('pt-BR')}% do total`, cv:'--k-va'},
     {t:'Pendente validação INFRA', v:c.pendente_validacao, s:`Concluídas aguardando validação · de ${fmt(concl)} concluídas`, cv:'--k-pv'},
   ];
   $('#kpis').innerHTML = k.map(x => `<div class="kpi" style="--kc:var(${x.cv})"><div class="t">${sw(x.cv)}${x.t}</div><div class="v display num">${fmt(x.v)}</div><div class="s">${x.s}</div></div>`).join('');
@@ -330,7 +332,7 @@ function renderPacotes(){
     const c = contar(DATA.itens.filter(i => i.pacote === p.pacote));
     const d = document.createElement('div'); d.className = 'card pk';
     if (PAC && PAC !== p.pacote) d.style.opacity = .45;
-    const tri = [['nao_concluida','Não concluídas'],['pendente_validacao','Pendente validação INFRA'],['validada','Validadas INFRA']];
+    const tri = [['nao_concluida','Não concluídas'],['pendente_validacao','Pendente validação INFRA'],['validada','Validadas INFRA'],['monitoramento','Em monitoramento (INFRA)']];
     d.innerHTML = `<div class="lft"><header><h3>${esc(p.pacote)}</h3><span class="big display num" title="Total de pendências">${fmt(c.total)}</span></header>
       <p class="tr">${esc(p.trecho || '')}</p>
       ${c.outro ? `<p class="obs">+ ${c.outro} concluída${c.outro > 1 ? 's' : ''} com outro conteúdo na coluna Validação INFRA</p>` : ''}
@@ -353,7 +355,7 @@ function renderResumo(){
   status.forEach(s => h += tr('sub hide', esc(s), col(a => nc(a).filter(i => (i.status || '(sem status)') === s).length)).replace('class="sub hide"', 'class="sub hide" data-of="nc"'));
   const cc = a => a.filter(i => i.cat !== 'nao_concluida');
   h += tr('grp', 'Pendências concluídas', col(a => cc(a).length), '<button class="exp" type="button" aria-expanded="true" data-g="cc" aria-label="Fechar detalhamento">−</button>');
-  [['validada','Validadas INFRA'],['pendente_validacao','Pendente validação INFRA'],['outro','Outro conteúdo na coluna Validação INFRA']].forEach(([k, n]) =>
+  [['validada','Validadas INFRA'],['monitoramento','Em monitoramento (INFRA)'],['pendente_validacao','Pendente validação INFRA'],['outro','Outro conteúdo na coluna Validação INFRA']].forEach(([k, n]) =>
     h += tr('sub', n, col(a => a.filter(i => i.cat === k).length)).replace('class="sub"', 'class="sub" data-of="cc"'));
   h += tr('tot', 'Total geral', col(a => a.length)) + '</tbody>';
   const t = $('#res'); t.innerHTML = h;
