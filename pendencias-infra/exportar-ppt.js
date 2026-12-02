@@ -17,14 +17,52 @@
 
   /* ---------- arquivos locais ---------- */
   function indexar(arquivos) {
-    const fotos = new Map(), modelo = new Map();
+    const fotos = new Map(), modelo = new Map(); let pontos = null;
     (arquivos || []).forEach(({ path, file }) => {
       const p = (path || file.webkitRelativePath || file.name).replace(/\\/g, '/');
       const nome = p.split('/').pop();
       if (/\/Modelo PPT\//i.test('/' + p)) modelo.set(nome.toLowerCase(), file);
       else if (/^P\d{2}-\d{3}_(Pendencia|Resolucao)\./i.test(nome)) fotos.set(nome.replace(/\.[^.]+$/, '').toUpperCase(), file);
+      else if (/^pontos de aten[çc][ãa]o\.xlsx$/i.test(nome.normalize('NFC'))) pontos = file;
     });
-    return { fotos, modelo };
+    return { fotos, modelo, pontos };
+  }
+
+  /* ---------- planilha "Pontos de atenção.xlsx" (gerada pelo Claude a partir do PPT da reunião anterior) ---------- */
+  async function jszip() {
+    if (window.JSZip) return window.JSZip;
+    await new Promise((ok, err) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s); });
+    return window.JSZip;
+  }
+  async function lerPontos(file) {
+    const Z = await jszip(); const z = await Z.loadAsync(await file.arrayBuffer());
+    const xml = async p => z.file(p) ? new DOMParser().parseFromString(await z.file(p).async('string'), 'application/xml') : null;
+    const wb = await xml('xl/workbook.xml'), rels = await xml('xl/_rels/workbook.xml.rels');
+    const sh = [...wb.getElementsByTagName('sheet')].find(s => s.getAttribute('name') === 'Pontos');
+    if (!sh) return [];
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    let alvo = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid).getAttribute('Target');
+    alvo = alvo.startsWith('/') ? alvo.slice(1) : 'xl/' + alvo.replace(/^\.\//, '');
+    const ss = await xml('xl/sharedStrings.xml');
+    const strs = ss ? [...ss.getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+    const ws = await xml(alvo);
+    const col = ref => ref.replace(/\d+/g, '').split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+    const linhas = [...ws.getElementsByTagName('row')].map(r => {
+      const v = [];
+      [...r.getElementsByTagName('c')].forEach(c => {
+        const t = c.getAttribute('t'), vv = c.getElementsByTagName('v')[0];
+        v[col(c.getAttribute('r'))] = t === 's' ? strs[+vv.textContent] : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('')
+          : vv ? (t === 'str' || t === 'b' ? vv.textContent : Number(vv.textContent)) : null;
+      });
+      return v;
+    });
+    const H = linhas.shift() || [];
+    const data = v => typeof v === 'number' ? new Date(Math.round((v - 25569) * 864e5) + 12 * 36e5) : null;   // série do Excel
+    return linhas.filter(l => l.some(x => x != null && x !== '')).map(l => {
+      const o = Object.fromEntries(H.map((h, i) => [h, l[i] ?? '']));
+      o['Reunião'] = data(o['Reunião']); o['Última reunião'] = data(o['Última reunião']) || o['Reunião'];
+      return o;
+    });
   }
   async function imagem(blob, maxPx, q) {
     const bmp = await createImageBitmap(blob);
@@ -219,6 +257,55 @@
     tit('Pontos de atenção', 3.85); corpo(4.8, 7.6);
     tit('Próximos passos', 12.55); corpo(13.45, 1.2);
   }
+  // Acompanhamento: pontos da reunião anterior + os que seguem em aberto de reuniões antigas, com a situação de cada um
+  // e, para itens com ID, como a pendência está hoje na planilha da INFRA.
+  function acompanhamento(pres, logo, pontos, dados) {
+    const ult = Math.max(...pontos.map(p => +(p['Última reunião'] || 0)));
+    const lista = pontos.filter(p => p['Situação'] !== 'Tratado' || +(p['Última reunião'] || 0) === ult)
+      .sort((a, b) => (a['Tipo'] === b['Tipo'] ? 0 : a['Tipo'] === 'Ponto de atenção' ? -1 : 1) || (+a['Nº'] - +b['Nº']));
+    if (!lista.length) return;
+    const dUlt = new Date(ult).toLocaleDateString('pt-BR');
+    const infra = ids => String(ids || '').split(/\s*\/\s*/).filter(Boolean).map(id => {
+      const it = dados.itens.find(i => String(i.ids || '').split(/\D+/).includes(id));
+      return it ? `ID ${id}: ${it.status || '—'}${it.valid ? ' / ' + it.valid : ''}` : `ID ${id}: não encontrado`;
+    }).join('\n');
+    const COR = { 'Em aberto': 'C55A11', 'Tratado': '1F7A4D', 'Em monitoramento': '7B57C2' };
+    const COLW_A = [1.0, 13.3, 3.4, 6.57], TWA = COLW_A.reduce((a, b) => a + b, 0);
+    const borda = { type: 'solid', pt: 0.75, color: '7F7F7F' };
+    const base = { fontFace: FONTE, fontSize: 20, color: TXT, valign: 'middle', border: borda, fill: { color: 'FFFFFF' }, margin: 0.06 };
+    const cab = ['Nº', 'PONTO DE ATENÇÃO / PRÓXIMO PASSO', 'SITUAÇÃO', 'SITUAÇÃO NA PLANILHA INFRA'].map(t => ({ text: t,
+      options: { ...base, fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: 18, align: 'center' } }));
+    const linhasTxt = (t, cpl) => String(t).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cpl)), 0);
+    const linhas = []; let tipo = null;
+    lista.forEach(p => {
+      if (p['Tipo'] !== tipo) {
+        tipo = p['Tipo'];
+        linhas.push({ h: 0.6, row: [{ text: tipo === 'Ponto de atenção' ? 'Pontos de atenção' : 'Próximos passos', options: { ...base, colspan: 4, bold: true, color: VERDE, fill: { color: CLARO } } }] });
+      }
+      const txt = [{ text: (p['Grupo'] ? p['Grupo'] + ' – ' : '') + p['Texto'], options: { breakLine: !!(p['Ação'] || p['Observação']) } }];
+      if (p['Ação']) txt.push({ text: 'Ação: ', options: { bold: true } }, { text: p['Ação'], options: { breakLine: !!p['Observação'] } });
+      if (p['Observação']) txt.push({ text: 'Obs.: ', options: { bold: true } }, { text: p['Observação'] });
+      const inf = infra(p['IDs INFRA']);
+      const nTxt = linhasTxt(txt[0].text, 98) + (p['Ação'] ? linhasTxt('Ação: ' + p['Ação'], 98) : 0)
+        + (p['Observação'] ? linhasTxt('Obs.: ' + p['Observação'], 98) : 0);
+      const nl = Math.max(nTxt, inf ? linhasTxt(inf, 42) : 1);
+      linhas.push({ h: 0.26 + nl * 0.37, row: [
+        { text: String(p['Nº']), options: { ...base, align: 'center' } },
+        { text: txt, options: { ...base } },
+        { text: p['Situação'] || 'Em aberto', options: { ...base, align: 'center', bold: true, color: COR[p['Situação']] || TXT } },
+        { text: inf || '—', options: { ...base, align: 'center', fontSize: 18 } },
+      ] });
+    });
+    const Y = 1.95, MAX = H - Y - 1.0;
+    const pags = []; let atual = [], alt = 0;
+    linhas.forEach(l => { if (atual.length && alt + l.h > MAX) { pags.push(atual); atual = []; alt = 0; } atual.push(l); alt += l.h; });
+    pags.push(atual);
+    pags.forEach((pg, i) => {
+      const s = pres.addSlide();
+      moldura(pres, s, logo, `Pontos de atenção e próximos passos – reunião de ${dUlt}` + (pags.length > 1 ? ` (${i + 1}/${pags.length})` : ''), 0.45);
+      s.addTable([cab, ...pg.map(l => l.row)], { x: 1.37, y: Y, w: TWA, colW: COLW_A, rowH: [0.65, ...pg.map(l => l.h)], autoPage: false });
+    });
+  }
   // próxima sexta-feira (hoje, se for sexta) = data da reunião; os retornos são da reunião anterior
   function proximaReuniao(base) { const d = new Date(base); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); return d; }
   window.reuniaoAnteriorPadrao = () => { const d = proximaReuniao(new Date()); d.setDate(d.getDate() - 7); return d; };
@@ -226,7 +313,9 @@
   /* ---------- principal ---------- */
   window.exportarPptInfra = async function ({ dados, arquivos, antigas, novas, naoConformes, dataRetornos, progresso = () => {}, saida = 'download' }) {
     if (typeof PptxGenJS === 'undefined') throw new Error('Biblioteca de PowerPoint não carregou (verifique a conexão).');
-    const { fotos: fotosArq, modelo } = indexar(arquivos);
+    const { fotos: fotosArq, modelo, pontos: pontosArq } = indexar(arquivos);
+    let pontos = [];
+    if (pontosArq) { try { pontos = await lerPontos(pontosArq); } catch (e) { console.warn('Pontos de atenção.xlsx ignorado', e); } }
     const pendentes = dados.itens.filter(i => i.cat === 'pendente_validacao')
       .sort((a, b) => (a.pacote.localeCompare(b.pacote)) || ((a.kmIni ?? 1e9) - (b.kmIni ?? 1e9)) || a.id.localeCompare(b.id));
 
@@ -264,13 +353,15 @@
     dados.pacotes.forEach(p => pacoteSlides(pres, mod.logo, p, pendentes.filter(i => i.pacote === p.pacote), fotos));
     naoConforme(pres, mod.logo, naoConformes);
     novasPendencias(pres, mod.logo, novas);
+    if (pontos.length) acompanhamento(pres, mod.logo, pontos, dados);
     retornos(pres, mod.logo, dataRetornos);
 
     const reuniao = proximaReuniao(hoje);
     const nome = `Reunião INFRA ${String(reuniao.getDate()).padStart(2, '0')}.${String(reuniao.getMonth() + 1).padStart(2, '0')}.pptx`;
     progresso('Gerando arquivo…');
     const resumo = { arquivo: nome, slides: pres.slides ? pres.slides.length : undefined, itens: pendentes.length, fotos: fotos.size, fotosFaltando: precisa.length - fotos.size,
-      semFoto: pendentes.filter(i => !fotos.has(`${i.id}_PENDENCIA`) && !fotos.has(`${i.id}_RESOLUCAO`)).map(i => i.id), modelo: Object.keys(mod) };
+      semFoto: pendentes.filter(i => !fotos.has(`${i.id}_PENDENCIA`) && !fotos.has(`${i.id}_RESOLUCAO`)).map(i => i.id), modelo: Object.keys(mod),
+      pontos: pontos.length };
     if (saida === 'base64') return Object.assign(resumo, { base64: await pres.write({ outputType: 'base64' }) });
     await pres.writeFile({ fileName: nome });
     return resumo;
