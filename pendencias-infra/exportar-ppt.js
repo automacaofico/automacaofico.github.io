@@ -2,7 +2,7 @@
  * Monta o PowerPoint no navegador (pptxgenjs). Nada é enviado para servidor:
  * fotos e imagens do modelo são lidas da pasta "Consolidado" escolhida pelo usuário
  * (Atualização › Consolidado, sincronizada pelo OneDrive), que contém:
- *   Fotos/<ID>_Pendencia.* e <ID>_Resolucao.*   → colunas "Registro fotográfico (INFRA)" e "(FICO)"
+ *   Fotos/<ID>_Pendencia.*, <ID>_Resolucao.* e <ID>_Reinspecao.* → colunas "Registro fotográfico (INFRA)", "(FICO)" e "(Reinspeção INFRA)"
  *   Modelo PPT/capa.jpg, sumario.jpg, fluxo.jpg, logo-vale.png, encerramento.jpg (último slide)
  * Estrutura (igual à apresentação semanal): Capa · Sumário · Fluxo · Avanço · Pendências por pacote ·
  * Pendência não conforme · Novas pendências (para preencher) · Pontos de atenção e próximos passos da reunião
@@ -23,7 +23,7 @@
       const p = (path || file.webkitRelativePath || file.name).replace(/\\/g, '/');
       const nome = p.split('/').pop();
       if (/\/Modelo PPT\//i.test('/' + p)) modelo.set(nome.toLowerCase(), file);
-      else if (/^P\d{2}-\d{3}_(Pendencia|Resolucao)\./i.test(nome)) fotos.set(nome.replace(/\.[^.]+$/, '').toUpperCase(), file);
+      else if (/^P\d{2}-\d{3}_(Pendencia|Resolucao|Reinspecao)\./i.test(nome)) fotos.set(nome.replace(/\.[^.]+$/, '').toUpperCase(), file);
       else if (/^pontos de aten[çc][ãa]o\.xlsx$/i.test(nome.normalize('NFC'))) pontos = file;
     });
     return { fotos, modelo, pontos };
@@ -171,28 +171,28 @@
     if (n.outro) s.addNotes(`${n.outro} item concluído com outro conteúdo na coluna Validação INFRA (ex.: foto) não entra em "aguardando" nem em "validadas".`);
   }
 
-  const COLW = [2.6, 1.4, 3.69, 2.12, 2.15], TW = COLW.reduce((a, b) => a + b, 0);
+  const COLW = [2.2, 1.15, 3.07, 1.85, 1.85, 1.84], TW = COLW.reduce((a, b) => a + b, 0);
   const TY = 3.32, HDR = 1.18, AREA = H - 0.12 - TY - HDR, XS = [1.37, 13.67];
   function tabela(pres, s, x, itens, fotos, linhas) {
     const rows = itens.length; if (!rows) return;
     const rh = Math.min(1.15, AREA / (linhas || rows));     // mesma altura de linha nas duas tabelas do slide
     const fs = rh >= 0.95 ? 14 : rh >= 0.8 ? 11.5 : rh >= 0.7 ? 11 : 10;
     const borda = { type: 'solid', pt: 0.75, color: '7F7F7F' };
-    const cab = ['KM', "ID's", 'DESCRIÇÃO', 'REGISTRO FOTOGRÁFICO (INFRA)', 'REGISTRO FOTOGRÁFICO (FICO)'].map(t => ({
-      text: t, options: { fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: t.length > 10 ? 18 : 20, align: 'center', valign: 'middle', fontFace: FONTE, border: borda } }));
+    const cab = ['KM', "ID's", 'DESCRIÇÃO', 'REGISTRO FOTOGRÁFICO (INFRA)', 'REGISTRO FOTOGRÁFICO (FICO)', 'REGISTRO FOTOGRÁFICO (REINSPEÇÃO INFRA)'].map(t => ({
+      text: t, options: { fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: t.length > 10 ? 15 : t.length > 4 ? 18 : 20, align: 'center', valign: 'middle', fontFace: FONTE, border: borda } }));
     const corpo = itens.map(i => [
       { text: i.km || '', options: { align: 'center' } },
       { text: (i.ids || '').replace(/ \/ /g, '/'), options: { align: 'center', fill: { color: 'EBF1DE' } } },
       { text: i.desc || '', options: { align: 'center' } },
-      { text: '' }, { text: '' },
+      { text: '' }, { text: '' }, { text: '' },
     ].map(c => ({ text: c.text, options: Object.assign({ fontFace: FONTE, fontSize: fs, color: TXT, valign: 'middle', border: borda, fill: { color: 'FFFFFF' }, margin: 0.04 }, c.options) })));
     s.addTable([cab, ...corpo], { x, y: TY, w: TW, colW: COLW, rowH: [HDR, ...Array(rows).fill(rh)], autoPage: false });
-    const xp = [x + COLW[0] + COLW[1] + COLW[2], x + COLW[0] + COLW[1] + COLW[2] + COLW[3]];
+    const x0 = x + COLW[0] + COLW[1] + COLW[2], xp = [x0, x0 + COLW[3], x0 + COLW[3] + COLW[4]];
     itens.forEach((it, r) => {
       const y = TY + HDR + r * rh;
-      [['Pendencia', 0], ['Resolucao', 1]].forEach(([k, c]) => {
+      [['Pendencia', 0], ['Resolucao', 1], ['Reinspecao', 2]].forEach(([k, c]) => {
         const img = fotos.get(`${it.id}_${k}`.toUpperCase());
-        if (img) s.addImage(Object.assign(caber(img, xp[c] + 0.08, y + 0.06, COLW[3 + c] - 0.16, rh - 0.12), { altText: `${it.id} – foto ${k === 'Pendencia' ? 'INFRA' : 'FICO'}` }));
+        if (img) s.addImage(Object.assign(caber(img, xp[c] + 0.08, y + 0.06, COLW[3 + c] - 0.16, rh - 0.12), { altText: `${it.id} – foto ${{ Pendencia: 'INFRA', Resolucao: 'FICO', Reinspecao: 'reinspeção INFRA' }[k]}` }));
       });
     });
   }
@@ -237,6 +237,21 @@
       const tit = qtd ? `Pendência${qtd > 1 ? 's' : ''} não conforme${qtd > 1 ? 's' : ''} – ${qtd} pendência${qtd > 1 ? 's' : ''}` : 'Pendência não conforme';
       moldura(pres, s, logo, tit);
       tabelaManual(pres, s, n === 1 ? 4.33 : 1.83, n, 11.07, 'Não conforme');
+    }
+  }
+  // Pendências que já passaram por reinspeção da INFRA (foto <ID>_Reinspecao) e saíram da fila de validação
+  function reinspecaoSlides(pres, faixa, itens, fotos) {
+    if (!itens.length) return;
+    const paginas = Math.ceil(itens.length / 32), porPag = Math.ceil(itens.length / paginas);
+    for (let p = 0; p < paginas; p++) {
+      const pg = itens.slice(p * porPag, (p + 1) * porPag);
+      const s = pres.addSlide(); moldura(pres, s, null, 'Pendências reinspecionadas pela INFRA', undefined, true);
+      s.addText(`${faixa} – ${itens.length} pendência${itens.length > 1 ? 's' : ''}` + (paginas > 1 ? `  –  ${p + 1}/${paginas}` : ''),
+        { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.18, x: 1.37, y: 1.56, w: 24.27, h: 1.35, fill: { color: VERDE }, line: { color: VERDE },
+          fontFace: FONTE, fontSize: 28, color: 'FFFFFF', align: 'center', valign: 'middle' });
+      const meio = Math.ceil(pg.length / 2);
+      tabela(pres, s, XS[0], pg.slice(0, meio), fotos, meio);
+      tabela(pres, s, XS[1], pg.slice(meio), fotos, meio);
     }
   }
   function novasPendencias(pres, logo, qtd) {
@@ -311,7 +326,15 @@
       .sort((a, b) => (a.pacote.localeCompare(b.pacote)) || ((a.kmIni ?? 1e9) - (b.kmIni ?? 1e9)) || a.id.localeCompare(b.id));
 
     // imagens: só as fotos dos itens que vão para o PPT, reduzidas para manter o arquivo leve
-    const precisa = []; pendentes.forEach(i => ['Pendencia', 'Resolucao'].forEach(k => { const key = `${i.id}_${k}`.toUpperCase(); if (fotosArq.has(key)) precisa.push(key); }));
+    // reinspecionadas: validadas e em monitoramento com foto de reinspeção. "Em monitoramento" também inclui os IDs que
+    // estão como "Em monitoramento" em Pontos de atenção.xlsx, mesmo que a planilha INFRA ainda não diga isso.
+    const idsInfra = i => String(i.ids || '').split(/\D+/).filter(Boolean);
+    const idsMon = new Set(pontos.filter(p => p['Situação'] === 'Em monitoramento').flatMap(p => String(p['IDs INFRA'] || '').split(/\D+/).filter(Boolean)));
+    const ordem = (a, b) => (a.pacote.localeCompare(b.pacote)) || ((a.kmIni ?? 1e9) - (b.kmIni ?? 1e9)) || a.id.localeCompare(b.id);
+    const comReinsp = dados.itens.filter(i => fotosArq.has(`${i.id}_REINSPECAO`)).sort(ordem);
+    const reMon = comReinsp.filter(i => i.cat === 'monitoramento' || (i.cat !== 'validada' && idsInfra(i).some(x => idsMon.has(x))));
+    const reVal = comReinsp.filter(i => i.cat === 'validada');
+    const precisa = []; [...new Set([...pendentes, ...reVal, ...reMon])].forEach(i => ['Pendencia', 'Resolucao', 'Reinspecao'].forEach(k => { const key = `${i.id}_${k}`.toUpperCase(); if (fotosArq.has(key)) precisa.push(key); }));
     const fotos = new Map(); let feitas = 0;
     for (const key of precisa) {
       try { fotos.set(key, await imagem(fotosArq.get(key), 900, 0.8)); } catch (e) { console.warn('Foto ignorada', key, e); }
@@ -342,6 +365,8 @@
     imagemCheia(pres, mod.fluxo, 'Fluxo de Pendências INFRA', 'Fluxo de Pendências INFRA', ['(Imagem do fluxo não encontrada: selecione a pasta Consolidado, que contém "Modelo PPT")'], mod.logo);
     avanco(pres, mod.logo, n, antigas, novas);
     dados.pacotes.forEach(p => pacoteSlides(pres, mod.logo, p, pendentes.filter(i => i.pacote === p.pacote), fotos));
+    reinspecaoSlides(pres, 'VALIDADAS PELA INFRA', reVal, fotos);
+    reinspecaoSlides(pres, 'EM MONITORAMENTO (INFRA)', reMon, fotos);
     naoConforme(pres, mod.logo, naoConformes);
     novasPendencias(pres, mod.logo, novas);
     if (pontos.length) acompanhamento(pres, mod.logo, pontos, dados);
@@ -352,7 +377,7 @@
     progresso('Gerando arquivo…');
     const resumo = { arquivo: nome, slides: pres.slides ? pres.slides.length : undefined, itens: pendentes.length, fotos: fotos.size, fotosFaltando: precisa.length - fotos.size,
       semFoto: pendentes.filter(i => !fotos.has(`${i.id}_PENDENCIA`) && !fotos.has(`${i.id}_RESOLUCAO`)).map(i => i.id), modelo: Object.keys(mod),
-      pontos: pontos.length };
+      pontos: pontos.length, reinspValidadas: reVal.map(i => i.id), reinspMonitoramento: reMon.map(i => i.id) };
     if (saida === 'base64') return Object.assign(resumo, { base64: await pres.write({ outputType: 'base64' }) });
     await pres.writeFile({ fileName: nome });
     return resumo;
