@@ -310,6 +310,10 @@
   table.et tr.gpx td{background:color-mix(in srgb,var(--blue) 4%,var(--paper));} table.et tr.gpx button{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:12.5px;} table.et tr.gpx button:hover{text-decoration:underline;}
   .gpm{margin-top:10px;} .gpm button{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:13px;} .gpm button:hover{text-decoration:underline;}
   table.pzt td.dl{white-space:nowrap;}
+  .visnota .lg{display:block;margin-top:3px;} .visnota .lg:first-child{margin-top:0;}
+  .visnota .li{display:inline-flex;align-items:center;gap:5px;margin-right:14px;white-space:nowrap;}
+  .visnota .li .sq{flex:0 0 10px;} .visnota .bx{display:inline-block;width:16px;height:10px;border-radius:2px;}
+  .hero2 .sub.leg{margin-top:6px;font-size:12px;color:var(--ink-soft);}
   .vazio{padding:18px;text-align:center;color:var(--ink-soft);font-size:13px;}
 
   @media (max-width:900px){ .flow{grid-template-columns:repeat(2,1fr);} .ph:not(:last-child)::after{display:none;} .two{grid-template-columns:1fr;} }
@@ -359,6 +363,7 @@
     <div>
       <div class="kpis" id="kpis"></div>
       <p class="sub" id="heroSub">Carregando dados…</p>
+      <p class="sub leg" id="heroLeg"></p>
     </div>
   </section>
 
@@ -367,7 +372,7 @@
   <section class="card"><div class="prz" id="prz"></div></section>
 
   <h2 class="sec">Avanço por etapa</h2>
-  <p class="visnota" id="flowNota">Clique numa fase ou etapa para filtrar a lista.</p>
+  <p class="visnota" id="flowNota"></p>
   <div class="flow" id="flow"></div>
   <section class="card" style="margin-top:16px">
     <div class="ctrl" style="margin:0 0 10px"><span class="lab">Agrupar o quadro por</span><div class="seg" id="estr">
@@ -389,21 +394,25 @@
   <div class="two" style="margin-top:0">
     <div>
       <h2 class="sec">Grupo responsável</h2>
+      <p class="visnota" id="grpNota"></p>
       <section class="card"><div class="grp" id="grp"></div></section>
     </div>
     <div>
       <h2 class="sec" id="movTit">Movimentação entre as bases</h2>
-      <section class="card"><div class="mov" id="mov"></div><p class="visnota" id="movNota" style="margin:12px 0 0" hidden></p></section>
+      <section class="card"><div class="mov" id="mov"></div><p class="visnota" id="movNota" style="margin:12px 0 0"></p></section>
     </div>
   </div>
 
   <h2 class="sec">Etapa por pacote</h2>
+  <p class="visnota" id="pacNota"></p>
   <section class="card"><div class="tablewrap"><table class="et" id="tabPac"></table></div></section>
 
   <h2 class="sec">Contratada x grupo responsável</h2>
+  <p class="visnota" id="empNota"></p>
   <section class="card"><div class="tablewrap"><table class="et" id="tabEmp"></table></div></section>
 
   <h2 class="sec">RNCs em andamento</h2>
+  <p class="visnota" id="lsNota"></p>
   <section class="card">
     <div class="lista-top">
       <input type="search" id="busca" placeholder="Buscar por código, contratada, grupo, título ou descrição" aria-label="Buscar RNC">
@@ -461,6 +470,12 @@
   function curtaEtapa(e) { for (var i = 0; i < CURTO.length; i++) { var m = e.match(CURTO[i][0]); if (m) return [CURTO[i][1], e.slice(m[0].length)]; } return [e, '']; }
   var SEMG = 'Sem grupo';
   function prob(l) { var i = D.probDe ? D.probDe[l[0]] : null; return i == null ? SEMG : D.problemas[i]; }
+  function li(c, txt, extra) { return '<span class="li"><span class="sq" style="background:' + c + ';' + (extra || '') + '"></span>' + txt + '</span>'; }
+  function lg(rot, itens) { return '<span class="lg"><b>' + rot + ':</b> ' + itens + '</span>'; }
+  function nota(id, partes) { $(id).innerHTML = partes.filter(Boolean).join(''); }
+  var LEG_PZ = li('var(--good)', 'no prazo') + li('var(--bad)', 'atrasada') + li('var(--ink-soft)', 'sem prazo', 'opacity:.5');
+  var LEG_VAR = '<span class="li"><span class="dn">−3</span> diminuiu (bom)</span><span class="li"><span class="up">+3</span> aumentou (atenção)</span><span class="li"><span class="eq">=</span> igual</span>';
+  function legGrupos(gs) { return gs.map(function (g) { return li(cor(g), esc(g)); }).join(''); }
   function pacLbl(l) { return (l[3] ? 'P' + l[3] : 'sem pacote') + (l[2] ? ' · SUP' : ''); }
 
   // semanas (segunda a domingo): cada semana usa a base mais recente dela
@@ -495,6 +510,8 @@
     $('heroSub').innerHTML = (st.vis === 'oia' ? 'RNCs identificadas pela OIA (coluna D)' : 'Todas as origens: OIA, VALE e CONTRATADA') +
       ' · ' + W[wi].rot + ' a ' + W[wi].fim + ' (base de ' + D.datas[di].ref + (W[wi].bases.length > 1 ? ', a mais recente da semana; também há ' + W[wi].bases.slice(0, -1).map(function (i) { return curta(D.datas[i].ref); }).join(', ') : '') + ') · ' + fmt(res) + ' de ' + fmt(L.length) + ' resolvidas (encerradas + canceladas).';
 
+    nota('heroLeg', [ant ? lg('Números abaixo de cada total', 'variação contra a ' + refAnt + '. <span class="dn">Verde</span> = melhorou (mais resolvidas ou menos em andamento); <span class="up">vermelho</span> = piorou') : '']);
+
     // fases
     var nF = D.fases.length, fc = [], fa = [], fg = [];
     for (var f = 0; f < nF; f++) { fc.push(0); fa.push(0); fg.push({}); }
@@ -508,6 +525,14 @@
         '<div class="s">' + (f === 0 ? '<b>RNCs novas</b> · ' : '') + pct(fc[f], A.length) + ' das em andamento' + (Aant ? ' · ' + delta(fc[f], fa[f], true) : '') + '</div><div class="mini">' + mini + '</div></button>';
     }
     $('flow').innerHTML = h;
+    var gsA = []; A.forEach(function (l) { var g = D.grupos[l[6]]; if (gsA.indexOf(g) < 0) gsA.push(g); });
+    gsA.sort(function (a, b) { return Object.keys(COR_G).indexOf(a) - Object.keys(COR_G).indexOf(b); });
+    nota('flowNota', [
+      lg('Cartões das fases', 'número grande = RNCs em andamento na fase; a faixa colorida embaixo mostra o grupo responsável: ' + legGrupos(gsA)),
+      ant ? lg('Variação nos cartões', LEG_VAR + ' (contra a ' + refAnt + ')') : '',
+      lg('Quadro', st.estr === 'grupo' ? 'cada barra tem a cor do grupo responsável (cabeçalho cinza = grupo e seu subtotal); a coluna com fundo azul é a semana atual e as colunas mais claras são as semanas anteriores, todas na mesma escala'
+        : '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; a coluna com fundo azul é a semana atual; as barras mais claras são as semanas anteriores, todas na mesma escala'),
+      lg('Filtro', 'clique numa fase ou etapa para filtrar a lista no fim da página')]);
 
     // evolução por etapa: uma coluna por semana (até as 8 últimas), barras na mesma escala
     var k0 = Math.max(0, wi - 7), SW = [], porSem = [];
@@ -582,7 +607,7 @@
     var cA = cnt(A); mxz = Math.max(mxz, 1);
     bz += '<tr class="tot"><td class="nm">Total em andamento</td><td></td><td class="r num">' + fmt(cA.P) + '</td><td class="r num">' + fmt(cA.T) + '</td><td class="r num">' + fmt(cA.S) + '</td><td class="r num">' + fmt(cA.n) + '</td><td class="r num">' + (cA.med == null ? '–' : fmt(cA.med) + ' dias') + '</td><td class="r num">' + (cA.max == null ? '–' : fmt(cA.max) + ' dias') + '</td></tr>';
     $('tabPz').innerHTML = A.length ? '<thead>' + hz + '</thead><tbody>' + bz + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento.</td></tr></tbody>';
-    $('pzNota').innerHTML = 'Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique numa fase ou etapa para filtrar a lista.';
+    nota('pzNota', [lg('Barra', LEG_PZ + ' (comprimento = quantidade de RNCs)'), lg('Números', '<span style="color:var(--good);font-weight:700">verde</span> = no prazo; <span style="color:var(--bad);font-weight:700">vermelho</span> = atrasadas; cinza claro = zero'), lg('Atraso típico', 'mediana dos dias de atraso das atrasadas da etapa'), lg('Filtro', 'clique numa fase ou etapa para filtrar a lista')]);
 
     // grupos de problema (coluna Grupos da base mestra, pelo código da RNC)
     if (D.problemas && D.problemas.length) {
@@ -623,7 +648,7 @@
       var tudoAb = blocos.every(function (b) { return b.gpk.length <= LIM || st.gpTodos || st.gpAbre[b.f[0]]; });
       $('gpMais').innerHTML = temMais ? '<button type="button" id="gpTodos">' + (tudoAb ? 'Mostrar só os ' + LIM + ' maiores de cada frente' : 'Mostrar todos os grupos de Infra e Superestrutura') + '</button>' : '';
       var pf = D.probFonte || {};
-      $('gpNota').innerHTML = 'Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique num grupo para filtrar a lista.';
+      nota('gpNota', [lg('Barra', LEG_PZ + ' (comprimento = quantidade de RNCs)'), Aant ? lg('Coluna vs ' + refAnt, LEG_VAR) : '', lg('Números', '<span class="cp" style="color:var(--good);font-weight:700">verde</span> = no prazo; <span style="color:var(--bad);font-weight:700">vermelho</span> = atrasadas; cinza claro = zero'), lg('Filtro', 'clique num grupo para filtrar a lista; “Ver os outros grupos” abre os menores de cada frente')]);
     } else $('gpSec').hidden = true;
 
     // grupos
@@ -637,6 +662,8 @@
       return '<button type="button" data-g="' + esc(g) + '" class="' + (st.grupo === g ? 'on' : '') + '"><div class="top"><span><i class="dot" style="background:' + cor(g) + ';margin:0"></i>' + esc(g) + '</span><b class="num">' + fmt(n) + '</b></div>' +
         '<div class="tr"><i style="width:' + (100 * n / gm) + '%;background:' + cor(g) + '"></i></div><div class="det">' + pct(n, A.length) + ' das em andamento' + (Aant ? ' · ' + delta(n, ga[g] || 0, true) + ' vs ' + refAnt : '') + '</div></button>';
     }).join('') || '<div class="vazio">Nenhuma RNC em andamento.</div>';
+
+    nota('grpNota', [lg('Cores', legGrupos(gk)), Aant ? lg('Variação', LEG_VAR + ' (contra a ' + refAnt + ')') : '', lg('Filtro', 'clique num grupo para filtrar a lista')]);
 
     // movimentação
     if (ant) {
@@ -661,11 +688,11 @@
         '<div><b>' + fmt(mudou) + '</b><span>mudaram de etapa na mesma fase</span></div>' +
         '<div><b>' + fmt(mesma) + '</b><span>paradas na mesma etapa</span></div>' +
         '<div><b' + (novasAb ? ' class="up"' : '') + '>' + fmt(novas) + '</b><span>novas no escopo (' + fmt(novasAb) + ' em andamento)</span></div>';
-      $('movNota').textContent = '';
+      nota('movNota', [lg('Cores', '<span class="dn">verde</span> = resolvidas no período (bom); <span class="up">vermelho</span> = voltaram de fase, reabriram ou entraram novas em andamento (atenção); preto = sem alerta')]);
     } else {
       $('movTit').textContent = 'Movimentação entre as semanas';
       $('mov').innerHTML = '<div class="vazio" style="grid-column:1/-1;border:none">É a semana mais antiga carregada; não há semana anterior para comparar.</div>';
-      $('movNota').textContent = '';
+      nota('movNota', []);
     }
 
     // etapa x pacote
@@ -680,6 +707,8 @@
     bp += '<tr class="tot"><td>Total</td>' + tp.map(function (n) { return '<td class="r num">' + fmt(n) + '</td>'; }).join('') + '<td class="r num">' + fmt(A.length) + '</td></tr>';
     $('tabPac').innerHTML = A.length ? '<thead>' + hp + '</thead><tbody>' + bp + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento.</td></tr></tbody>';
 
+    nota('pacNota', [lg('Leitura', 'RNCs em andamento por etapa (linhas) e pacote (colunas); “SUP” = Superestrutura; cinza claro = zero. Este quadro não usa cores'), lg('Filtro', 'clique numa etapa para filtrar a lista')]);
+
     // contratada x grupo
     var ec = {}; A.forEach(function (l) { var e = D.empresas[l[7]], g = D.grupos[l[6]]; (ec[e] = ec[e] || { t: 0 }); ec[e].t++; ec[e][g] = (ec[e][g] || 0) + 1; });
     var ek = Object.keys(ec).sort(function (a, b) { return ec[b].t - ec[a].t; });
@@ -688,6 +717,11 @@
       ek.map(function (e) { return '<tr class="lin' + (st.emp === e ? ' on' : '') + '" data-emp="' + esc(e) + '"><td class="nm">' + esc(e) + '</td>' + gks.map(function (g) { var n = ec[e][g] || 0; return '<td class="r num' + (n ? '' : ' z') + '">' + fmt(n) + '</td>'; }).join('') + '<td class="r num"><b>' + fmt(ec[e].t) + '</b></td></tr>'; }).join('') + '</tbody>'
       : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento.</td></tr></tbody>';
 
+    nota('empNota', [lg('Cores das colunas', 'grupo responsável: ' + legGrupos(gks)), lg('Leitura', 'RNCs em andamento de cada contratada por grupo responsável; cinza claro = zero'), lg('Filtro', 'clique numa contratada para filtrar a lista')]);
+    nota('lsNota', [lg('Prazo', '<span class="pz p">No prazo</span> <span class="pz t">Atrasada há N dias</span> <span class="pz s">Sem prazo</span>'),
+      lg('Grupo responsável', legGrupos(gsA)),
+      lg('Etapa por semana', '<span class="li"><span class="bx" style="background:var(--orange)"></span>borda laranja à esquerda = semana em que a RNC mudou de etapa</span>; a última coluna de etapa é a semana selecionada'),
+      lg('Descrição', 'clique em “ver descrição” para abrir o texto completo da RNC')]);
     lista(A);
     fontes();
   }
@@ -701,7 +735,7 @@
     var med = t.length ? t[Math.floor(t.length / 2)] : 0;
     var vence = A.filter(function (l) { return l[8] === 'P' && l[9] != null && l[9] >= -3; }).length;
     function tile(k, cls, det) {
-      return '<button type="button" class="pt ' + cls + (st.prazo === k ? ' on' : '') + '" data-pz="' + k + '"><div class="k"><span class="pz ' + cls + '" style="padding:0;width:10px;height:10px"></span>' + PZ[k] + '</div><div class="v display num">' + fmt(c[k]) + '</div>' +
+      return '<button type="button" class="pt ' + cls + (st.prazo === k ? ' on' : '') + '" data-pz="' + k + '"><div class="k"><span class="sq" style="background:' + ({ p: 'var(--good)', t: 'var(--bad)', s: 'var(--ink-soft);opacity:.5' })[cls] + '"></span>' + PZ[k] + '</div><div class="v display num">' + fmt(c[k]) + '</div>' +
         '<div class="d">' + pct(c[k], A.length) + ' das em andamento' + (Aant ? ' · ' + delta(c[k], ca[k], k !== 'P') + ' vs ' + refAnt : '') + '</div>' + (det ? '<div class="d">' + det + '</div>' : '') + '</button>';
     }
     var mxf = Math.max.apply(null, FX.map(function (f) { return t.filter(function (d) { return d >= f[0] && d <= f[1]; }).length; }).concat([1]));
@@ -710,7 +744,7 @@
         var n = t.filter(function (d) { return d >= f[0] && d <= f[1]; }).length;
         return '<div class="row"><span>' + f[2] + '</span><span class="tr"><i style="width:' + (100 * n / mxf) + '%"></i></span><b>' + fmt(n) + '</b></div>';
       }).join('') + '</div>';
-    $('przNota').innerHTML = 'Clique num quadro para filtrar a lista.';
+    nota('przNota', [lg('Cores', LEG_PZ), lg('Barras vermelhas à direita', 'quantas atrasadas há em cada faixa de dias de atraso'), Aant ? lg('Variação nos cartões', LEG_VAR + ' (para “No prazo”, aumentar é bom)') : '', lg('Filtro', 'clique num cartão para filtrar a lista')]);
   }
   function prazoTxt(l) {
     if (l[8] === 'T') return '<span class="pz t">Atrasada há ' + fmt(l[9] || 0) + ' dia' + ((l[9] || 0) === 1 ? '' : 's') + '</span>';
