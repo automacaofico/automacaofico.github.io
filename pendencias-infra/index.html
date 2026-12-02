@@ -451,7 +451,9 @@ function renderAll(){
   $('#pPasta').onchange = e => {
     const fs = [...e.target.files], fotos = fs.filter(f => /\/Fotos\//i.test('/' + f.webkitRelativePath)).length, mod = fs.filter(f => /\/Modelo PPT\//i.test('/' + f.webkitRelativePath)).length;
     const pts = fs.some(f => /^pontos de aten[çc][ãa]o\.xlsx$/i.test(f.name.normalize('NFC')));
+    const sup = fs.some(f => /^superestrutura\.json$/i.test(f.name));
     $('#pInfo').textContent = fs.length ? `${fotos} fotos, ${mod} imagens do modelo` + (pts ? ' e a planilha de pontos de atenção encontradas.' : ' encontradas — planilha “Pontos de atenção.xlsx” não encontrada.')
+      + (sup ? ' Superestrutura incluída.' : ' Sem dados de Superestrutura (Superestrutura.json).')
       + (!fotos ? ' Atenção: não achei a subpasta “Fotos” — confira se escolheu a pasta Consolidado.' : '') : 'Nenhuma pasta selecionada.';
   };
   $('#fPpt').onsubmit = async e => {
@@ -465,7 +467,7 @@ function renderAll(){
     try {
       const arquivos = [...$('#pPasta').files].map(f => ({ path: f.webkitRelativePath, file: f }));
       const r = await window.exportarPptInfra({ dados: DATA, arquivos, antigas: num('#pAnt'), novas: num('#pNov'), naoConformes: num('#pNc'), progresso: t => setSt(t) });
-      setSt(`Pronto: ${r.arquivo} baixado — ${r.itens} pendências aguardando validação, ${r.fotos} fotos, ${r.pontos} pontos de atenção/próximos passos da reunião anterior.` + (r.semFoto.length ? ` Sem foto: ${r.semFoto.join(', ')}.` : ''), 'ok');
+      setSt(`Pronto: ${r.arquivo} baixado — ${r.itens} pendências aguardando validação, ${r.fotos} fotos, ${r.pontos} pontos de atenção/próximos passos da reunião anterior.` + (r.superestrutura ? ` Superestrutura: ${r.superestrutura.itens} pendências, ${r.superestrutura.aguardando} aguardando validação.` : '') + (r.semFoto.length ? ` Sem foto: ${r.semFoto.join(', ')}.` : ''), 'ok');
     } catch (err) { console.error(err); setSt('Não foi possível gerar o PPT: ' + err.message, 'erro'); }
     finally { go.disabled = false; }
   };

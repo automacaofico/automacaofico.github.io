@@ -18,15 +18,16 @@
 
   /* ---------- arquivos locais ---------- */
   function indexar(arquivos) {
-    const fotos = new Map(), modelo = new Map(); let pontos = null;
+    const fotos = new Map(), modelo = new Map(); let pontos = null, sup = null;
     (arquivos || []).forEach(({ path, file }) => {
       const p = (path || file.webkitRelativePath || file.name).replace(/\\/g, '/');
       const nome = p.split('/').pop();
       if (/\/Modelo PPT\//i.test('/' + p)) modelo.set(nome.toLowerCase(), file);
-      else if (/^P\d{2}-\d{3}_(Pendencia|Resolucao|Reinspecao)\./i.test(nome)) fotos.set(nome.replace(/\.[^.]+$/, '').toUpperCase(), file);
+      else if (/^superestrutura\.json$/i.test(nome)) sup = file;
+      else if (/^(P\d{2}|SUP)-\d{3}_(Pendencia|Resolucao|Reinspecao)\./i.test(nome)) fotos.set(nome.replace(/\.[^.]+$/, '').toUpperCase(), file);
       else if (/^pontos de aten[çc][ãa]o\.xlsx$/i.test(nome.normalize('NFC'))) pontos = file;
     });
-    return { fotos, modelo, pontos };
+    return { fotos, modelo, pontos, sup };
   }
 
   /* ---------- planilha "Pontos de atenção.xlsx" (gerada pelo Claude a partir do PPT da reunião anterior) ---------- */
@@ -131,19 +132,24 @@
     s.addText(fallbackLinhas.map((t, i) => ({ text: t, options: { breakLine: i < fallbackLinhas.length - 1 } })),
       { x: 1.37, y: 2.2, w: 23, h: 10, fontFace: FONTE, fontSize: 28, color: '555555', valign: 'top', paraSpaceAfter: 18, isTextBox: true });
   }
-  function avanco(pres, logo, n, antigas, novas) {
-    const s = pres.addSlide(); moldura(pres, s, logo, 'Avanço das pendências validadas', 1.05);
-    caixa(pres, s, 1.37, 2.28, 7.7, 0.77, 'Total Pendencias INFRA S.A', { escuro: true, size: 32, reto: true });
+  function avanco(pres, logo, n, antigas, novas, o = {}) {
+    const s = pres.addSlide(); moldura(pres, s, logo, o.titulo || 'Avanço das pendências validadas', 1.05);
+    caixa(pres, s, 1.37, 2.28, 7.7, 0.77, o.cabTotal || 'Total Pendencias INFRA S.A', { escuro: true, size: 32, reto: true });
+    if (o.total != null) {   // Superestrutura: sem antigas/novas, só o total; avanço sobre o total
+      caixa(pres, s, 1.37, 3.28, 7.7, 2.07, fmt(o.total), { size: 48 });
+      antigas = o.total;
+    } else {
     caixa(pres, s, 1.37, 3.28, 2.37, 0.78, 'Antigas', { escuro: true, size: 28 });
     caixa(pres, s, 3.93, 3.28, 5.13, 0.78, fmt(antigas), { size: 28 });
     s.addText('+', { x: 3.93, y: 4.08, w: 5.13, h: 0.42, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     caixa(pres, s, 1.37, 4.55, 2.37, 0.8, 'Novas', { escuro: true, size: 28 });
     caixa(pres, s, 3.95, 4.55, 5.13, 0.8, fmt(novas), { escuro: true, size: 28 });
+    }
     // "Monitoramento" (status acordado na reunião de 27/11/2026) soma às validadas no total e no avanço
     const vm = n.validadas + n.monitoramento;
     cartao(pres, s, 9.52, 2.28, 7.68, 3.2, 'Total Validadas', fmt(vm),
       { sizeCab: 36, sizeVal: 36, sub: `${fmt(n.validadas)} validadas + ${fmt(n.monitoramento)} em monitoramento` });
-    // Avanço = (validadas + monitoramento) ÷ antigas (definição da reunião INFRA)
+    // Avanço = (validadas + monitoramento) ÷ antigas (definição da reunião INFRA); Superestrutura: ÷ total
     cartao(pres, s, 17.52, 2.28, 7.85, 3.2, 'Avanço', antigas ? pctTxt(vm, antigas) : '—', { sizeCab: 36, sizeVal: 36 });
     caixa(pres, s, 1.3, 5.82, 24.07, 0.8, 'Pendências validadas por pacote', { escuro: true, size: 32, reto: true });
     const xs = [1.28, 10.35, 18.58];
@@ -196,12 +202,12 @@
       });
     });
   }
-  function pacoteSlides(pres, logo, pac, itens, fotos) {
+  function pacoteSlides(pres, logo, pac, itens, fotos, tituloSlide = 'Pendências encerradas pela VALE para validação da INFRA') {
     const paginas = Math.max(1, Math.ceil(itens.length / 32));   // até 16 linhas por tabela, 2 tabelas por slide
     const porPag = Math.ceil(itens.length / paginas);
     for (let p = 0; p < paginas; p++) {
       const pg = itens.slice(p * porPag, (p + 1) * porPag);
-      const s = pres.addSlide(); moldura(pres, s, null, 'Pendências encerradas pela VALE para validação da INFRA', undefined, true);
+      const s = pres.addSlide(); moldura(pres, s, null, tituloSlide, undefined, true);
       const titulo = `${pac.pacote.toUpperCase()} (${(pac.trecho || '').trim()})` + (paginas > 1 ? `  –  ${p + 1}/${paginas}` : '');
       s.addText(titulo, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.18, x: 1.37, y: 1.56, w: 24.27, h: 1.35, fill: { color: VERDE }, line: { color: VERDE },
         fontFace: FONTE, fontSize: 28, color: 'FFFFFF', align: 'center', valign: 'middle' });
@@ -319,7 +325,11 @@
   /* ---------- principal ---------- */
   window.exportarPptInfra = async function ({ dados, arquivos, antigas, novas, naoConformes, progresso = () => {}, saida = 'download' }) {
     if (typeof PptxGenJS === 'undefined') throw new Error('Biblioteca de PowerPoint não carregou (verifique a conexão).');
-    const { fotos: fotosArq, modelo, pontos: pontosArq } = indexar(arquivos);
+    const { fotos: fotosArq, modelo, pontos: pontosArq, sup: supArq } = indexar(arquivos);
+    // Superestrutura: planilha única da INFRA para todos os pacotes (separada por km); dados.superestrutura quando
+    // publicada, senão Superestrutura.json da pasta Consolidado
+    let sup = dados.superestrutura || null;
+    if (!sup && supArq) { try { sup = JSON.parse(await supArq.text()); } catch (e) { console.warn('Superestrutura.json ignorado', e); } }
     let pontos = [];
     if (pontosArq) { try { pontos = await lerPontos(pontosArq); } catch (e) { console.warn('Pontos de atenção.xlsx ignorado', e); } }
     const pendentes = dados.itens.filter(i => i.cat === 'pendente_validacao')
@@ -334,7 +344,9 @@
     const comReinsp = dados.itens.filter(i => fotosArq.has(`${i.id}_REINSPECAO`)).sort(ordem);
     const reMon = comReinsp.filter(i => i.cat === 'monitoramento' || (i.cat !== 'validada' && idsInfra(i).some(x => idsMon.has(x))));
     const reVal = comReinsp.filter(i => i.cat === 'validada');
-    const precisa = []; [...new Set([...pendentes, ...reVal, ...reMon])].forEach(i => ['Pendencia', 'Resolucao', 'Reinspecao'].forEach(k => { const key = `${i.id}_${k}`.toUpperCase(); if (fotosArq.has(key)) precisa.push(key); }));
+    const ordemSup = (a, b) => (a.pacote.localeCompare(b.pacote)) || ((a.n ?? 1e9) - (b.n ?? 1e9));   // ordem da planilha (Alça Sul, Alça Norte, Linha Tronco…)
+    const supPend = sup ? sup.itens.filter(i => i.cat === 'pendente_validacao').sort(ordemSup) : [];
+    const precisa = []; [...new Set([...pendentes, ...reVal, ...reMon, ...supPend])].forEach(i => ['Pendencia', 'Resolucao', 'Reinspecao'].forEach(k => { const key = `${i.id}_${k}`.toUpperCase(); if (fotosArq.has(key)) precisa.push(key); }));
     const fotos = new Map(); let feitas = 0;
     for (const key of precisa) {
       try { fotos.set(key, await imagem(fotosArq.get(key), 900, 0.8)); } catch (e) { console.warn('Foto ignorada', key, e); }
@@ -349,6 +361,10 @@
     const pres = new PptxGenJS();
     pres.defineLayout({ name: 'FICO_INFRA', width: W, height: H }); pres.layout = 'FICO_INFRA';
     pres.title = 'Reunião INFRA – Pendências'; pres.author = 'FICO';
+    // seções do PowerPoint: todo slide criado depois de secao('X') entra na seção X
+    let secaoAtual = null; const addSlideOrig = pres.addSlide.bind(pres);
+    pres.addSlide = (o = {}) => addSlideOrig(secaoAtual ? Object.assign({ sectionTitle: secaoAtual }, o) : o);
+    const secao = t => { pres.addSection({ title: t }); secaoAtual = t; };
     const hoje = new Date();
     const pacotes = dados.pacotes.map(p => p.pacote);
     const cnt = (f) => dados.itens.filter(f).length;
@@ -360,6 +376,7 @@
     };
     n.concluidas = n.validadas + n.monitoramento + n.aguardando;
 
+    secao('Infraestrutura');
     capa(pres, mod.capa, proximaReuniao(hoje));
     imagemCheia(pres, mod.sumario, 'Sumário', 'Sumário:', ['Fluxo de Pendências INFRA', 'Avanço e evolução das pendências', 'Estratificação das pendências concluídas por pacote', 'Pendência não conforme e novas pendências', 'Retornos, pontos de atenção e próximos passos'], mod.logo);
     imagemCheia(pres, mod.fluxo, 'Fluxo de Pendências INFRA', 'Fluxo de Pendências INFRA', ['(Imagem do fluxo não encontrada: selecione a pasta Consolidado, que contém "Modelo PPT")'], mod.logo);
@@ -370,6 +387,20 @@
     naoConforme(pres, mod.logo, naoConformes);
     novasPendencias(pres, mod.logo, novas);
     if (pontos.length) acompanhamento(pres, mod.logo, pontos, dados);
+    if (sup && sup.itens.length) {
+      secao('Superestrutura');
+      const sc = f => sup.itens.filter(f).length;
+      const ns = {
+        validadas: sc(i => i.cat === 'validada'), monitoramento: sc(i => i.cat === 'monitoramento'), aguardando: supPend.length, outro: sc(i => i.cat === 'outro'),
+        porPacote: sup.pacotes.map(p => ({ nome: p.pacote, validadas: sc(i => i.pacote === p.pacote && i.cat === 'validada'),
+          monitoramento: sc(i => i.pacote === p.pacote && i.cat === 'monitoramento') })),
+      };
+      ns.concluidas = ns.validadas + ns.monitoramento + ns.aguardando;
+      avanco(pres, mod.logo, ns, null, null, { total: sup.itens.length, titulo: 'Superestrutura – Avanço das pendências validadas', cabTotal: 'Total Pendências Superestrutura' });
+      sup.pacotes.filter(p => supPend.some(i => i.pacote === p.pacote)).forEach(p => pacoteSlides(pres, mod.logo, p, supPend.filter(i => i.pacote === p.pacote), fotos,
+        'Superestrutura – Pendências encerradas pela VALE para validação da INFRA'));
+    }
+    if (mod.encerramento) secao('Encerramento');
     if (mod.encerramento) pres.addSlide().addImage({ data: mod.encerramento.data, x: 0, y: 0, w: W, h: H, altText: 'Encerramento' });
 
     const reuniao = proximaReuniao(hoje);
@@ -377,7 +408,8 @@
     progresso('Gerando arquivo…');
     const resumo = { arquivo: nome, slides: pres.slides ? pres.slides.length : undefined, itens: pendentes.length, fotos: fotos.size, fotosFaltando: precisa.length - fotos.size,
       semFoto: pendentes.filter(i => !fotos.has(`${i.id}_PENDENCIA`) && !fotos.has(`${i.id}_RESOLUCAO`)).map(i => i.id), modelo: Object.keys(mod),
-      pontos: pontos.length, reinspValidadas: reVal.map(i => i.id), reinspMonitoramento: reMon.map(i => i.id) };
+      pontos: pontos.length, reinspValidadas: reVal.map(i => i.id), reinspMonitoramento: reMon.map(i => i.id),
+      superestrutura: sup ? { itens: sup.itens.length, aguardando: supPend.length } : null };
     if (saida === 'base64') return Object.assign(resumo, { base64: await pres.write({ outputType: 'base64' }) });
     await pres.writeFile({ fileName: nome });
     return resumo;
