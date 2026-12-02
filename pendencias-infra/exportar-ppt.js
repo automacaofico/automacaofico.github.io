@@ -5,7 +5,8 @@
  *   Fotos/<ID>_Pendencia.* e <ID>_Resolucao.*   → colunas "Registro fotográfico (INFRA)" e "(FICO)"
  *   Modelo PPT/capa.jpg, sumario.jpg, fluxo.jpg, logo-vale.png, encerramento.jpg (último slide)
  * Estrutura (igual à apresentação semanal): Capa · Sumário · Fluxo · Avanço · Pendências por pacote ·
- * Pendência não conforme · Novas pendências · Retornos/Pontos de atenção/Próximos passos (estes 3 para preencher).
+ * Pendência não conforme · Novas pendências (para preencher) · Pontos de atenção e próximos passos da reunião
+ * anterior (planilha "Pontos de atenção.xlsx") · Encerramento.
  */
 (function () {
   const W = 26.667, H = 15;                     // mesmo tamanho de slide do modelo (24384000 x 13716000 EMU)
@@ -248,15 +249,6 @@
       tabelaManual(pres, s, 1.83, n, 11.07, '');
     }
   }
-  function retornos(pres, logo, dataReuniao) {
-    const s = pres.addSlide(); moldura(pres, s, logo, null);
-    const d = dataReuniao ? dataReuniao.toLocaleDateString('pt-BR') : '__/__/____';
-    const tit = (t, y) => s.addText(t, { x: 1.51, y, w: 22.89, h: 0.88, fontFace: FONTE, fontSize: 46, bold: true, color: VERDE, margin: 0, valign: 'middle', isTextBox: true });
-    const corpo = (y, h) => s.addText([{ text: ' ', options: { bullet: true } }], { x: 1.51, y, w: 22.89, h, fontFace: FONTE, fontSize: 30, color: '000000', valign: 'top', isTextBox: true });
-    tit(`Retornos da reunião de ${d}`, 0.41); corpo(1.31, 2.4);
-    tit('Pontos de atenção', 3.85); corpo(4.8, 7.6);
-    tit('Próximos passos', 12.55); corpo(13.45, 1.2);
-  }
   // Acompanhamento: pontos da reunião anterior + os que seguem em aberto de reuniões antigas, com a situação de cada um
   // e, para itens com ID, como a pendência está hoje na planilha da INFRA.
   function acompanhamento(pres, logo, pontos, dados) {
@@ -308,10 +300,9 @@
   }
   // próxima sexta-feira (hoje, se for sexta) = data da reunião; os retornos são da reunião anterior
   function proximaReuniao(base) { const d = new Date(base); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); return d; }
-  window.reuniaoAnteriorPadrao = () => { const d = proximaReuniao(new Date()); d.setDate(d.getDate() - 7); return d; };
 
   /* ---------- principal ---------- */
-  window.exportarPptInfra = async function ({ dados, arquivos, antigas, novas, naoConformes, dataRetornos, progresso = () => {}, saida = 'download' }) {
+  window.exportarPptInfra = async function ({ dados, arquivos, antigas, novas, naoConformes, progresso = () => {}, saida = 'download' }) {
     if (typeof PptxGenJS === 'undefined') throw new Error('Biblioteca de PowerPoint não carregou (verifique a conexão).');
     const { fotos: fotosArq, modelo, pontos: pontosArq } = indexar(arquivos);
     let pontos = [];
@@ -354,7 +345,6 @@
     naoConforme(pres, mod.logo, naoConformes);
     novasPendencias(pres, mod.logo, novas);
     if (pontos.length) acompanhamento(pres, mod.logo, pontos, dados);
-    retornos(pres, mod.logo, dataRetornos);
     if (mod.encerramento) pres.addSlide().addImage({ data: mod.encerramento.data, x: 0, y: 0, w: W, h: H, altText: 'Encerramento' });
 
     const reuniao = proximaReuniao(hoje);
