@@ -306,6 +306,8 @@
   table.pzt .sb i{display:block;height:100%;} table.pzt .sb i.p{background:var(--good);} table.pzt .sb i.t{background:var(--bad);} table.pzt .sb i.s{background:var(--ink-soft);opacity:.5;}
   table.pzt td.cp{color:var(--good);font-weight:700;} table.pzt td.ct{color:var(--bad);font-weight:700;}
   table.pzt tr.lin{cursor:pointer;}
+  .gpm{margin-top:10px;} .gpm button{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:13px;} .gpm button:hover{text-decoration:underline;}
+  table.pzt td.dl{white-space:nowrap;}
   .vazio{padding:18px;text-align:center;color:var(--ink-soft);font-size:13px;}
 
   @media (max-width:900px){ .flow{grid-template-columns:repeat(2,1fr);} .ph:not(:last-child)::after{display:none;} .two{grid-template-columns:1fr;} }
@@ -376,6 +378,12 @@
   <p class="visnota" id="pzNota"></p>
   <section class="card"><div class="tablewrap"><table class="et pzt" id="tabPz"></table></div></section>
 
+  <div id="gpSec">
+  <h2 class="sec">Grupos de problema</h2>
+  <p class="visnota" id="gpNota"></p>
+  <section class="card"><div class="tablewrap"><table class="et pzt" id="tabGp"></table></div><div class="gpm" id="gpMais"></div></section>
+  </div>
+
   <div class="two" style="margin-top:0">
     <div>
       <h2 class="sec">Grupo responsável</h2>
@@ -396,7 +404,7 @@
   <h2 class="sec">RNCs em andamento</h2>
   <section class="card">
     <div class="lista-top">
-      <input type="search" id="busca" placeholder="Buscar por código, contratada, título ou descrição" aria-label="Buscar RNC">
+      <input type="search" id="busca" placeholder="Buscar por código, contratada, grupo, título ou descrição" aria-label="Buscar RNC">
       <div class="filtros" id="filtros"></div>
     </div>
     <div class="tablewrap"><table class="ls" id="lista"></table></div>
@@ -418,7 +426,7 @@
 <script>
 (function () {
   'use strict';
-  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase' };
+  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', gpTodos: false };
   var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
   function cor(g) { return 'var(' + (COR_G[g] || '--g-ni') + ')'; }
   function $(id) { return document.getElementById(id); }
@@ -449,6 +457,8 @@
     [/^Coment.rio \+ Elabora..o do Plano de A..o$/i, 'Elaborar plano de ação'], [/^Executar, reportar e Evid.nciar$/i, 'Executar e evidenciar'],
     [/^Registro da N.o Conformidade$/i, 'Registrar a NC'], [/^NC Procede\?$/i, 'Avaliar se a NC procede']];
   function curtaEtapa(e) { for (var i = 0; i < CURTO.length; i++) { var m = e.match(CURTO[i][0]); if (m) return [CURTO[i][1], e.slice(m[0].length)]; } return [e, '']; }
+  var SEMG = 'Sem grupo';
+  function prob(l) { var i = D.probDe ? D.probDe[l[0]] : null; return i == null ? SEMG : D.problemas[i]; }
   function pacLbl(l) { return (l[3] ? 'P' + l[3] : 'sem pacote') + (l[2] ? ' · SUP' : ''); }
 
   // semanas (segunda a domingo): cada semana usa a base mais recente dela
@@ -572,6 +582,36 @@
     $('tabPz').innerHTML = A.length ? '<thead>' + hz + '</thead><tbody>' + bz + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento.</td></tr></tbody>';
     $('pzNota').innerHTML = 'Situação das RNCs em andamento em cada etapa na ' + W[wi].rot.toLowerCase() + ' (base de ' + D.datas[di].ref + '), pela coluna K (STATUS DA RNC). Atraso em dias desde o Prazo da etapa (coluna H); atraso típico = mediana. Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique numa fase ou etapa para filtrar a lista.';
 
+    // grupos de problema (coluna Grupos da base mestra, pelo código da RNC)
+    if (D.problemas && D.problemas.length) {
+      $('gpSec').hidden = false;
+      var gpc = {}, gpa = {};
+      A.forEach(function (l) { var g = prob(l); (gpc[g] = gpc[g] || []).push(l); });
+      if (Aant) Aant.forEach(function (l) { var g = prob(l); gpa[g] = (gpa[g] || 0) + 1; });
+      var gpk = Object.keys(gpc).sort(function (a, b) { return (a === SEMG) - (b === SEMG) || gpc[b].length - gpc[a].length || (a < b ? -1 : 1); });
+      var mxg = Math.max.apply(null, gpk.map(function (g) { return gpc[g].length; }).concat([1])), dupla = st.fre === 't', LIM = 15;
+      var vis = st.gpTodos ? gpk : gpk.slice(0, LIM);
+      if (st.prob && vis.indexOf(st.prob) < 0 && gpk.indexOf(st.prob) >= 0) vis = vis.concat([st.prob]);
+      var hg = '<tr><th class="nm">Grupo</th><th class="bz">Situação</th><th class="r">Em andamento</th>' + (Aant ? '<th class="r">vs ' + esc(refAnt) + '</th>' : '') +
+        '<th class="r">No prazo</th><th class="r">Atrasadas</th><th class="r">Sem prazo</th>' + (dupla ? '<th class="r">Infra</th><th class="r">Superestrutura</th>' : '') + '</tr>';
+      function linG(g, L, ant, cls, attrs) {
+        var c = cnt(L), w = function (n) { return (100 * n / mxg) + '%'; }, inf = L.filter(function (l) { return !l[2]; }).length;
+        return '<tr class="' + cls + '"' + attrs + '><td class="nm">' + (g === SEMG ? '<span class="muted">' + g + '</span>' : '<b>' + esc(g) + '</b>') + '</td>' +
+          '<td class="bz">' + (cls === 'tot' ? '' : '<span class="sb"><i class="p" style="width:' + w(c.P) + '"></i><i class="t" style="width:' + w(c.T) + '"></i><i class="s" style="width:' + w(c.S) + '"></i></span>') + '</td>' +
+          '<td class="r num"><b>' + fmt(c.n) + '</b></td>' + (Aant ? '<td class="r dl">' + delta(c.n, ant, true) + '</td>' : '') +
+          '<td class="r num' + (c.P ? ' cp' : ' z') + '">' + fmt(c.P) + '</td><td class="r num' + (c.T ? ' ct' : ' z') + '">' + fmt(c.T) + '</td><td class="r num' + (c.S ? '' : ' z') + '">' + fmt(c.S) + '</td>' +
+          (dupla ? '<td class="r num' + (inf ? '' : ' z') + '">' + fmt(inf) + '</td><td class="r num' + (L.length - inf ? '' : ' z') + '">' + fmt(L.length - inf) + '</td>' : '') + '</tr>';
+      }
+      var bg = vis.map(function (g) { return linG(g, gpc[g], gpa[g] || 0, 'lin' + (st.prob === g ? ' on' : ''), ' data-pb="' + esc(g) + '"'); }).join('');
+      bg += linG('Total em andamento', A, Aant ? Aant.length : 0, 'tot', '');
+      $('tabGp').innerHTML = A.length ? '<thead>' + hg + '</thead><tbody>' + bg + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento.</td></tr></tbody>';
+      $('gpMais').innerHTML = gpk.length > LIM ? '<button type="button" id="gpTodos">' + (st.gpTodos ? 'Mostrar só os ' + LIM + ' maiores' : 'Mostrar todos os ' + gpk.length + ' grupos') + '</button>' : '';
+      var sg = (gpc[SEMG] || []).length, pf = D.probFonte || {};
+      $('gpNota').innerHTML = 'RNCs em andamento por tipo de problema, na ' + W[wi].rot.toLowerCase() + ', pela coluna <b>Grupos</b> da base mestra (' + esc(pf.arquivo || '') + ', aba ' + esc(pf.aba || '') + '). ' +
+        'O grupo vale para a RNC em todas as semanas. ' + (sg ? fmt(sg) + ' RNC(s) desta seleção ainda sem grupo. ' : 'Todas as RNCs desta seleção têm grupo. ') +
+        'Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique num grupo para filtrar a lista.';
+    } else $('gpSec').hidden = true;
+
     // grupos
     var gc = {}, ga = {};
     A.forEach(function (l) { var g = D.grupos[l[6]]; gc[g] = (gc[g] || 0) + 1; });
@@ -681,7 +721,8 @@
       if (st.grupo && D.grupos[l[6]] !== st.grupo) return false;
       if (st.emp && D.empresas[l[7]] !== st.emp) return false;
       if (st.prazo && l[8] !== st.prazo) return false;
-      if (q) { var u = mapa(D.datas.length - 1)[l[0]] || l; if ((l[0] + ' ' + D.empresas[l[7]] + ' ' + (u[10] || '') + ' ' + (u[12] || '')).toLowerCase().indexOf(q) < 0) return false; }
+      if (st.prob && prob(l) !== st.prob) return false;
+      if (q) { var u = mapa(D.datas.length - 1)[l[0]] || l; if ((l[0] + ' ' + D.empresas[l[7]] + ' ' + prob(l) + ' ' + (u[10] || '') + ' ' + (u[12] || '')).toLowerCase().indexOf(q) < 0) return false; }
       return true;
     }).sort(function (a, b) { return D.faseDe[a[5]] - D.faseDe[b[5]] || a[5] - b[5] || (a[0] < b[0] ? -1 : 1); });
     var fs = [];
@@ -690,13 +731,14 @@
     if (st.grupo) fs.push(['grupo', 'Grupo: ' + st.grupo]);
     if (st.emp) fs.push(['emp', 'Contratada: ' + st.emp]);
     if (st.prazo) fs.push(['prazo', 'Prazo: ' + PZ[st.prazo]]);
+    if (st.prob) fs.push(['prob', 'Grupo de problema: ' + st.prob]);
     $('filtros').innerHTML = fs.length ? fs.map(function (f) { return '<span class="f">' + esc(f[1]) + '<button type="button" data-x="' + f[0] + '" aria-label="Tirar filtro">×</button></span>'; }).join('') + '<button type="button" class="limpa" data-x="tudo">Limpar filtros</button>'
-      : '<span class="semf">Sem filtro: todas as RNCs em andamento da seleção acima. Clique numa fase, etapa, grupo, prazo ou contratada para filtrar.</span>';
+      : '<span class="semf">Sem filtro: todas as RNCs em andamento da seleção acima. Clique numa fase, etapa, grupo, prazo, grupo de problema ou contratada para filtrar.</span>';
     var MAX = 300, V = F.slice(0, MAX), U = mapa(D.datas.length - 1), info = function (l) { var u = U[l[0]]; return u && u.length > 10 ? u : l; };
     var sems = []; for (var k = 0; k <= wi; k++) sems.push(k);
     $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th>' +
       sems.map(function (k) { return '<th class="sem' + (k === wi ? ' atual' : '') + '" title="Base de ' + D.datas[W[k].di].ref + '">Etapa · ' + W[k].rot.toLowerCase() + '</th>'; }).join('') +
-      '<th>Grupo</th><th>Prazo</th>' + '<th>Título</th>' + '</tr></thead><tbody>' +
+      '<th>Grupo responsável</th><th>Prazo</th><th>Grupo de problema</th>' + '<th>Título</th>' + '</tr></thead><tbody>' +
       V.map(function (l) {
         var prev = null;
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
@@ -704,9 +746,9 @@
             var o = k === wi ? l : mapa(W[k].di)[l[0]], cod = o ? o[4] + o[5] : '', mud = prev !== null && cod !== prev; prev = cod;
             return '<td class="sem' + (k === wi ? ' atual' : '') + (mud ? ' mud' : '') + '">' + etapaEm(l[0], W[k].di) + '</td>';
           }).join('') +
-          '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td><td>' + prazoTxt(l) + '</td>' +
+          '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td><td>' + prazoTxt(l) + '</td><td>' + (prob(l) === SEMG ? '<span class="z">' + SEMG + '</span>' : esc(prob(l))) + '</td>' +
           '<td>' + esc(info(l)[10] || '') + (info(l)[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td></tr>' +
-          (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="' + (sems.length + 6) + '"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
+          (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="' + (sems.length + 7) + '"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
     $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. Título e descrição vêm da base mais recente.');
   }
@@ -717,6 +759,7 @@
       '<b>Identificadas pela OIA:</b> coluna D (Identificado por) = OIA, o mesmo filtro do indicador de RNCs do avanço. <b>Visão geral:</b> todas as origens (OIA, VALE e CONTRATADA), mesmo escopo.',
       'Etapa = coluna E; grupo responsável = coluna F. <b>Resolvidas</b> = etapa Encerrado ou Cancelado (as duas têm STATUS DA RNC = ENCERRADA). A fase de <b>Registro</b> (registro da NC e avaliação de procedência) reúne as RNCs novas.',
       '<b>Prazo:</b> coluna K (STATUS DA RNC) das RNCs em andamento: NO PRAZO, ATRASADO ou SEM PRAZO. Dias de atraso = data da base menos o Prazo da etapa (coluna H), que é o prazo da etapa em que a RNC está.',
+      '<b>Grupos de problema:</b> coluna Grupos da base mestra de RNCs (agrupamento por tipo de problema, feito pela equipe). É ligado pelo código da RNC, então vale para todas as semanas; RNC sem grupo aparece como “Sem grupo”.',
       '<b>Semanas</b> de segunda a domingo. Quando há mais de uma base na mesma semana (ex.: 16/11 e 18/11), vale a mais recente; na lista de RNCs, a borda laranja marca a semana em que a RNC mudou de etapa.',
       'As bases de 16/11 e 18/11 trazem nomes antigos de algumas etapas (ex.: “Avaliação da proposta de disposição - OIA”); eles foram unificados com o nome atual (“Avaliar e dar parecer sobre a proposta - OIA”).'
     ].map(function (s) { return '<li>' + s + '</li>'; }).join('');
@@ -739,7 +782,9 @@
     $('tabEt').addEventListener('click', porEtapa); $('tabPz').addEventListener('click', porEtapa); $('tabPac').addEventListener('click', porEtapa);
     $('tabEmp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin'); if (!t) return; var e = t.getAttribute('data-emp'); st.emp = st.emp === e ? '' : e; render(); irLista(); });
     $('grp').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; render(); irLista(); });
-    $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'tudo') { st.fase = -1; st.etapa = -1; st.grupo = ''; st.emp = ''; st.prazo = ''; } else if (x === 'fase') st.fase = -1; else if (x === 'etapa') st.etapa = -1; else st[x] = ''; render(); });
+    $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'tudo') { st.fase = -1; st.etapa = -1; st.grupo = ''; st.emp = ''; st.prazo = ''; st.prob = ''; } else if (x === 'fase') st.fase = -1; else if (x === 'etapa') st.etapa = -1; else st[x] = ''; render(); });
+    $('tabGp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin[data-pb]'); if (!t) return; var g = t.getAttribute('data-pb'); st.prob = st.prob === g ? '' : g; render(); irLista(); });
+    $('gpMais').addEventListener('click', function (ev) { if (!ev.target.closest('#gpTodos')) return; st.gpTodos = !st.gpTodos; render(); });
     $('prz').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-pz]'); if (!b) return; var k = b.getAttribute('data-pz'); st.prazo = st.prazo === k ? '' : k; render(); irLista(); });
     $('lista').addEventListener('click', function (ev) {
       var b = ev.target.closest('button.vd'); if (!b) return;
