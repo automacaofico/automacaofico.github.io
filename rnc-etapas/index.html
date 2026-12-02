@@ -367,7 +367,7 @@
   <section class="card"><div class="prz" id="prz"></div></section>
 
   <h2 class="sec">Avanço por etapa</h2>
-  <p class="visnota" id="flowNota">RNCs em andamento em cada etapa, semana a semana. A coluna destacada é a semana atual; as anteriores ficam mais claras, e todas as barras usam a mesma escala. A fase de Registro reúne as RNCs novas. Use “Grupo responsável” para ver as etapas separadas por quem precisa agir. A situação de prazo de cada etapa está no quadro “Prazo por etapa”. Clique numa fase ou etapa para filtrar a lista no fim da página.</p>
+  <p class="visnota" id="flowNota">Clique numa fase ou etapa para filtrar a lista.</p>
   <div class="flow" id="flow"></div>
   <section class="card" style="margin-top:16px">
     <div class="ctrl" style="margin:0 0 10px"><span class="lab">Agrupar o quadro por</span><div class="seg" id="estr">
@@ -393,7 +393,7 @@
     </div>
     <div>
       <h2 class="sec" id="movTit">Movimentação entre as bases</h2>
-      <section class="card"><div class="mov" id="mov"></div><p class="visnota" id="movNota" style="margin:12px 0 0"></p></section>
+      <section class="card"><div class="mov" id="mov"></div><p class="visnota" id="movNota" style="margin:12px 0 0" hidden></p></section>
     </div>
   </div>
 
@@ -582,7 +582,7 @@
     var cA = cnt(A); mxz = Math.max(mxz, 1);
     bz += '<tr class="tot"><td class="nm">Total em andamento</td><td></td><td class="r num">' + fmt(cA.P) + '</td><td class="r num">' + fmt(cA.T) + '</td><td class="r num">' + fmt(cA.S) + '</td><td class="r num">' + fmt(cA.n) + '</td><td class="r num">' + (cA.med == null ? '–' : fmt(cA.med) + ' dias') + '</td><td class="r num">' + (cA.max == null ? '–' : fmt(cA.max) + ' dias') + '</td></tr>';
     $('tabPz').innerHTML = A.length ? '<thead>' + hz + '</thead><tbody>' + bz + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento.</td></tr></tbody>';
-    $('pzNota').innerHTML = 'Situação das RNCs em andamento em cada etapa na ' + W[wi].rot.toLowerCase() + ' (base de ' + D.datas[di].ref + '), pela coluna K (STATUS DA RNC). Atraso em dias desde o Prazo da etapa (coluna H); atraso típico = mediana. Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique numa fase ou etapa para filtrar a lista.';
+    $('pzNota').innerHTML = 'Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique numa fase ou etapa para filtrar a lista.';
 
     // grupos de problema (coluna Grupos da base mestra, pelo código da RNC)
     if (D.problemas && D.problemas.length) {
@@ -623,9 +623,7 @@
       var tudoAb = blocos.every(function (b) { return b.gpk.length <= LIM || st.gpTodos || st.gpAbre[b.f[0]]; });
       $('gpMais').innerHTML = temMais ? '<button type="button" id="gpTodos">' + (tudoAb ? 'Mostrar só os ' + LIM + ' maiores de cada frente' : 'Mostrar todos os grupos de Infra e Superestrutura') + '</button>' : '';
       var pf = D.probFonte || {};
-      $('gpNota').innerHTML = 'RNCs em andamento por tipo de problema, na ' + W[wi].rot.toLowerCase() + ', pela coluna <b>Grupos</b> da base mestra (' + esc(pf.arquivo || '') + ', aba ' + esc(pf.aba || '') + '). ' +
-        'Infra em cima e Superestrutura embaixo, cada uma com os seus grupos. O grupo vale para a RNC em todas as semanas. ' + (sg ? fmt(sg) + ' RNC(s) desta seleção ainda sem grupo. ' : 'Todas as RNCs desta seleção têm grupo. ') +
-        'Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique num grupo para filtrar a lista.';
+      $('gpNota').innerHTML = 'Barra: <span class="sq" style="background:var(--good)"></span> no prazo, <span class="sq" style="background:var(--bad)"></span> atrasadas, <span class="sq" style="background:var(--ink-soft);opacity:.5"></span> sem prazo. Clique num grupo para filtrar a lista.';
     } else $('gpSec').hidden = true;
 
     // grupos
@@ -663,7 +661,7 @@
         '<div><b>' + fmt(mudou) + '</b><span>mudaram de etapa na mesma fase</span></div>' +
         '<div><b>' + fmt(mesma) + '</b><span>paradas na mesma etapa</span></div>' +
         '<div><b' + (novasAb ? ' class="up"' : '') + '>' + fmt(novas) + '</b><span>novas no escopo (' + fmt(novasAb) + ' em andamento)</span></div>';
-      $('movNota').textContent = 'Compara cada RNC pelo código entre a base mais recente de cada semana (' + curta(D.datas[pd].ref) + ' e ' + curta(D.datas[di].ref) + ').Fases na ordem do fluxo: registro, proposta, execução, avaliação da execução, eficácia e encerramento.' + (sairam ? ' ' + sairam + ' RNC(s) da base anterior saíram do escopo (mudança de pacote ou de origem).' : '');
+      $('movNota').textContent = '';
     } else {
       $('movTit').textContent = 'Movimentação entre as semanas';
       $('mov').innerHTML = '<div class="vazio" style="grid-column:1/-1;border:none">É a semana mais antiga carregada; não há semana anterior para comparar.</div>';
@@ -712,7 +710,7 @@
         var n = t.filter(function (d) { return d >= f[0] && d <= f[1]; }).length;
         return '<div class="row"><span>' + f[2] + '</span><span class="tr"><i style="width:' + (100 * n / mxf) + '%"></i></span><b>' + fmt(n) + '</b></div>';
       }).join('') + '</div>';
-    $('przNota').innerHTML = 'Situação de cada RNC em andamento pela coluna K (STATUS DA RNC): no prazo, atrasada ou sem prazo. Os dias de atraso são contados da data do prazo da etapa atual (coluna H) até a data da base (' + D.datas[W[st.wi].di].ref + '). Clique num quadro para filtrar a lista.';
+    $('przNota').innerHTML = 'Clique num quadro para filtrar a lista.';
   }
   function prazoTxt(l) {
     if (l[8] === 'T') return '<span class="pz t">Atrasada há ' + fmt(l[9] || 0) + ' dia' + ((l[9] || 0) === 1 ? '' : 's') + '</span>';
