@@ -1,29 +1,21 @@
 {
- "dataRef": "26/11/2026",
+ "dataRef": "04/12/2026",
  "fonte": "Planilha STATUS - BK, aba REG.01",
  "criterio": "Filtro Pacote 01, 01A, 01B, 02, 03 e 01,2,3 (1A e 1B somados ao Pacote 1); cada databook conta uma vez, identificado pelo Nº BK (sem Nº BK: Empresa + Escopo + Contrato), mesmo que apareça em mais de um pacote",
  "criterioDisc": "Coluna Disciplina da planilha STATUS - BK: Superestrutura = SUP, Infraestrutura = Infra",
  "disc": {
   "SUP": {
    "tot": 43,
-   "apr": 28,
-   "tra": 10,
+   "apr": 29,
+   "tra": 12,
    "situacoes": [
     [
      "Em tratamento",
-     10
-    ],
-    [
-     "Em análise OIA",
-     2
+     12
     ],
     [
      "Em desenvolvimento",
      2
-    ],
-    [
-     "Em análise Vale",
-     1
     ]
    ],
    "pendentes": [
@@ -33,10 +25,6 @@
     ],
     [
      "CONPREM",
-     2
-    ],
-    [
-     "PANDROL",
      2
     ],
     [
@@ -53,6 +41,10 @@
     ],
     [
      "CONDUTEC",
+     1
+    ],
+    [
+     "PANDROL",
      1
     ],
     [
@@ -74,30 +66,30 @@
    ]
   },
   "INFRA": {
-   "tot": 41,
-   "apr": 30,
-   "tra": 6,
+   "tot": 42,
+   "apr": 31,
+   "tra": 3,
    "situacoes": [
     [
-     "Em tratamento",
-     6
+     "Em desenvolvimento",
+     5
     ],
     [
-     "Em desenvolvimento",
-     4
+     "Em tratamento",
+     3
     ],
     [
      "Em análise OIA",
-     1
+     3
     ]
    ],
    "pendentes": [
     [
-     "ÁPIA",
-     4
+     "CIVIL MASTER",
+     3
     ],
     [
-     "CIVIL MASTER",
+     "ÁPIA",
      3
     ],
     [
@@ -115,6 +107,10 @@
     [
      "DR",
      1
+    ],
+    [
+     "Vertical Green",
+     1
     ]
    ]
   }
@@ -126,7 +122,7 @@
   },
   "ÁPIA": {
    "tot": 6,
-   "apr": 2
+   "apr": 3
   },
   "ABS | Pré moldados": {
    "tot": 5,
@@ -206,7 +202,7 @@
   },
   "PANDROL": {
    "tot": 2,
-   "apr": 0
+   "apr": 1
   },
   "PEDREIRA BELA VISTA": {
    "tot": 1,
@@ -253,6 +249,10 @@
    "apr": 0
   },
   "DR": {
+   "tot": 1,
+   "apr": 0
+  },
+  "Vertical Green": {
    "tot": 1,
    "apr": 0
   }
