@@ -298,6 +298,7 @@
   table.et tr.fase td .nota{font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink-soft);}
   table.ls button.vd{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:12px;white-space:nowrap;margin-left:6px;}
   table.ls button.vd:hover{text-decoration:underline;}
+  table.ls td.ac{min-width:240px;max-width:380px;font-size:13px;line-height:1.45;color:var(--ink);}
   table.ls tr.desc td{background:color-mix(in srgb,var(--blue) 4%,var(--paper));color:var(--ink);font-size:13px;line-height:1.55;white-space:pre-line;padding:12px 14px;}
   table.ls tr.desc td b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:4px;}
   @media (max-width:900px){ .prz{grid-template-columns:repeat(3,minmax(0,1fr));} .prz .fx{grid-column:1/-1;} }
@@ -415,7 +416,7 @@
   <p class="visnota" id="lsNota"></p>
   <section class="card">
     <div class="lista-top">
-      <input type="search" id="busca" placeholder="Buscar por código, contratada, grupo, título ou descrição" aria-label="Buscar RNC">
+      <input type="search" id="busca" placeholder="Buscar por código, contratada, grupo, título, descrição ou ação" aria-label="Buscar RNC">
       <div class="filtros" id="filtros"></div>
     </div>
     <div class="tablewrap"><table class="ls" id="lista"></table></div>
@@ -721,7 +722,8 @@
     nota('lsNota', [lg('Prazo', '<span class="pz p">No prazo</span> <span class="pz t">Atrasada há N dias</span> <span class="pz s">Sem prazo</span>'),
       lg('Grupo responsável', legGrupos(gsA)),
       lg('Etapa por semana', '<span class="li"><span class="bx" style="background:var(--orange)"></span>borda laranja à esquerda = semana em que a RNC mudou de etapa</span>; a última coluna de etapa é a semana selecionada'),
-      lg('Descrição', 'clique em “ver descrição” para abrir o texto completo da RNC')]);
+      lg('Descrição', 'clique em “ver descrição” para abrir o texto completo da RNC'),
+      D.acaoFonte ? lg('Ação / Proposta', 'próxima ação de cada RNC, da coluna “' + esc(D.acaoFonte.coluna || 'Ação/Proposta') + '” da base mestra (' + fmt(A.filter(function (l) { return acao(l); }).length) + ' das ' + fmt(A.length) + ' em andamento desta seleção preenchidas); — = ainda sem ação') : '']);
     lista(A);
     fontes();
   }
@@ -752,6 +754,7 @@
     return '<span class="pz s">Sem prazo</span>';
   }
 
+  function acao(l) { return (D.acaoDe && D.acaoDe[l[0]]) || ''; }
   var mapas = {};
   function mapa(di) { if (!mapas[di]) { var m = {}; D.datas[di].linhas.forEach(function (l) { m[l[0]] = l; }); mapas[di] = m; } return mapas[di]; }
   function etapaEm(rnc, di) {
@@ -770,7 +773,7 @@
       if (st.emp && D.empresas[l[7]] !== st.emp) return false;
       if (st.prazo && l[8] !== st.prazo) return false;
       if (st.prob && (prob(l) !== st.prob || (st.probF === 'i' && l[2]) || (st.probF === 's' && !l[2]))) return false;
-      if (q) { var u = mapa(D.datas.length - 1)[l[0]] || l; if ((l[0] + ' ' + D.empresas[l[7]] + ' ' + prob(l) + ' ' + (u[10] || '') + ' ' + (u[12] || '')).toLowerCase().indexOf(q) < 0) return false; }
+      if (q) { var u = mapa(D.datas.length - 1)[l[0]] || l; if ((l[0] + ' ' + D.empresas[l[7]] + ' ' + prob(l) + ' ' + (u[10] || '') + ' ' + (u[12] || '') + ' ' + acao(l)).toLowerCase().indexOf(q) < 0) return false; }
       return true;
     }).sort(function (a, b) { return D.faseDe[a[5]] - D.faseDe[b[5]] || a[5] - b[5] || (a[0] < b[0] ? -1 : 1); });
     var fs = [];
@@ -786,7 +789,7 @@
     var sems = []; for (var k = 0; k <= wi; k++) sems.push(k);
     $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th>' +
       sems.map(function (k) { return '<th class="sem' + (k === wi ? ' atual' : '') + '" title="Base de ' + D.datas[W[k].di].ref + '">Etapa · ' + W[k].rot.toLowerCase() + '</th>'; }).join('') +
-      '<th>Grupo responsável</th><th>Prazo</th><th>Grupo de problema</th>' + '<th>Título</th>' + '</tr></thead><tbody>' +
+      '<th>Grupo responsável</th><th>Prazo</th><th>Grupo de problema</th>' + '<th>Título</th>' + '<th>Ação / Proposta</th>' + '</tr></thead><tbody>' +
       V.map(function (l) {
         var prev = null;
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
@@ -795,8 +798,9 @@
             return '<td class="sem' + (k === wi ? ' atual' : '') + (mud ? ' mud' : '') + '">' + etapaEm(l[0], W[k].di) + '</td>';
           }).join('') +
           '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td><td>' + prazoTxt(l) + '</td><td>' + (prob(l) === SEMG ? '<span class="z">' + SEMG + '</span>' : esc(prob(l))) + '</td>' +
-          '<td>' + esc(info(l)[10] || '') + (info(l)[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td></tr>' +
-          (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="' + (sems.length + 7) + '"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
+          '<td>' + esc(info(l)[10] || '') + (info(l)[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td>' +
+          '<td class="ac">' + (acao(l) ? esc(acao(l)) : '<span class="z">—</span>') + '</td></tr>' +
+          (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="' + (sems.length + 8) + '"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
     $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. Título e descrição vêm da base mais recente.');
   }
