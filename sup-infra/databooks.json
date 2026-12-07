@@ -1,5 +1,5 @@
 {
- "dataRef": "04/12/2026",
+ "dataRef": "07/12/2026",
  "fonte": "Planilha STATUS - BK, aba REG.01",
  "criterio": "Filtro Pacote 01, 01A, 01B, 02, 03 e 01,2,3 (1A e 1B somados ao Pacote 1); cada databook conta uma vez, identificado pelo Nº BK (sem Nº BK: Empresa + Escopo + Contrato), mesmo que apareça em mais de um pacote",
  "criterioDisc": "Coluna Disciplina da planilha STATUS - BK: Superestrutura = SUP, Infraestrutura = Infra",
@@ -7,15 +7,19 @@
   "SUP": {
    "tot": 43,
    "apr": 29,
-   "tra": 12,
+   "tra": 11,
    "situacoes": [
     [
      "Em tratamento",
-     12
+     11
     ],
     [
      "Em desenvolvimento",
      2
+    ],
+    [
+     "Em análise Vale",
+     1
     ]
    ],
    "pendentes": [
