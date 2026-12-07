@@ -298,6 +298,7 @@
   table.et tr.fase td .nota{font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink-soft);}
   table.ls button.vd{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:12px;white-space:nowrap;margin-left:6px;}
   table.ls button.vd:hover{text-decoration:underline;}
+  .lstop{position:sticky;top:0;z-index:5;overflow-x:auto;overflow-y:hidden;height:16px;background:var(--paper);margin-bottom:2px;} .lstop[hidden]{display:none;} .lstop div{height:1px;}
   table.ls td.ac{min-width:240px;max-width:380px;font-size:13px;line-height:1.45;color:var(--ink);}
   table.ls tr.desc td{background:color-mix(in srgb,var(--blue) 4%,var(--paper));color:var(--ink);font-size:13px;line-height:1.55;white-space:pre-line;padding:12px 14px;}
   table.ls tr.desc td b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:4px;}
@@ -419,7 +420,8 @@
       <input type="search" id="busca" placeholder="Buscar por código, contratada, grupo, título, descrição ou ação" aria-label="Buscar RNC">
       <div class="filtros" id="filtros"></div>
     </div>
-    <div class="tablewrap"><table class="ls" id="lista"></table></div>
+    <div class="lstop" id="lsTop" aria-hidden="true"><div id="lsTopIn"></div></div>
+    <div class="tablewrap" id="lsWrap"><table class="ls" id="lista"></table></div>
     <div class="mais" id="mais"></div>
   </section>
 
@@ -844,6 +846,14 @@
       var r = b.getAttribute('data-r'), tr = [].filter.call($('lista').querySelectorAll('tr.desc'), function (x) { return x.getAttribute('data-r') === r; })[0]; if (!tr) return;
       var abre = tr.hidden; tr.hidden = !abre; b.textContent = abre ? 'ocultar descrição' : 'ver descrição'; b.setAttribute('aria-expanded', abre ? 'true' : 'false');
     });
+    (function () {
+      var top = $('lsTop'), inn = $('lsTopIn'), wr = $('lsWrap'), tb = $('lista');
+      function med() { inn.style.width = wr.scrollWidth + 'px'; top.hidden = wr.scrollWidth <= wr.clientWidth + 1; top.scrollLeft = wr.scrollLeft; }
+      top.addEventListener('scroll', function () { if (wr.scrollLeft !== top.scrollLeft) wr.scrollLeft = top.scrollLeft; });
+      wr.addEventListener('scroll', function () { if (top.scrollLeft !== wr.scrollLeft) top.scrollLeft = wr.scrollLeft; });
+      if (window.ResizeObserver) { new ResizeObserver(med).observe(tb); new ResizeObserver(med).observe(wr); }
+      window.addEventListener('resize', med); med();
+    })();
     $('busca').addEventListener('input', function () { st.q = this.value; lista(abertas(escopo(W[st.wi].di))); });
   }
   function irLista() { var el = $('lista'); if (el && el.getBoundingClientRect().top > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
