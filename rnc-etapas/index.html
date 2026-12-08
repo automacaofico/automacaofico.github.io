@@ -725,7 +725,8 @@
       lg('Grupo responsável', legGrupos(gsA)),
       lg('Etapa por semana', '<span class="li"><span class="bx" style="background:var(--orange)"></span>borda laranja à esquerda = semana em que a RNC mudou de etapa</span>; a última coluna de etapa é a semana selecionada'),
       lg('Descrição', 'clique em “ver descrição” para abrir o texto completo da RNC'),
-      D.acaoFonte ? lg('Ação / Proposta', 'próxima ação de cada RNC, da coluna “' + esc(D.acaoFonte.coluna || 'Ação/Proposta') + '” da base mestra (' + fmt(A.filter(function (l) { return acao(l); }).length) + ' das ' + fmt(A.length) + ' em andamento desta seleção preenchidas); — = ainda sem ação') : '']);
+      D.acaoFonte ? lg('Ação / Proposta', 'próxima ação de cada RNC, da coluna “' + esc(D.acaoFonte.coluna || 'Ação/Proposta') + '” da base mestra (' + fmt(A.filter(function (l) { return acao(l); }).length) + ' das ' + fmt(A.length) + ' em andamento desta seleção preenchidas); — = ainda sem ação') : '',
+      D.acaoFonte && D.acaoFonte.encManual && D.acaoFonte.encManual.length ? lg('Encerradas após a base', fmt(D.acaoFonte.encManual.length) + ' RNCs em andamento na base de ' + D.datas[D.datas.length - 1].ref + ' já foram encerradas no sistema (check manual: Ação/Proposta = “Encerrado” na base mestra) e contam como encerradas: ' + D.acaoFonte.encManual.map(esc).join(', ')) : '']);
     lista(A);
     fontes();
   }
