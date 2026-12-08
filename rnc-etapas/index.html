@@ -303,8 +303,7 @@
   table.ls button.vd:hover{text-decoration:underline;}
   .lstop{position:sticky;top:0;z-index:5;overflow-x:auto;overflow-y:hidden;height:16px;background:var(--paper);margin-bottom:2px;} .lstop[hidden]{display:none;} .lstop div{height:1px;}
   table.ls td.pp{min-width:240px;max-width:380px;font-size:13px;line-height:1.45;color:var(--ink);white-space:pre-line;}
-  table.ls td.pp .sug{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:8px;margin-bottom:3px;background:var(--bg);color:var(--ink-mid);border:1px dashed currentColor;}
-  table.ls td.pp .sg{color:var(--ink-mid);font-style:italic;}
+  table.ls td.sgc{color:var(--ink-mid);font-style:italic;}
   table.ls td.ac{min-width:240px;max-width:380px;font-size:13px;line-height:1.45;color:var(--ink);}
   table.ls td.rs{min-width:260px;max-width:420px;font-size:13px;line-height:1.45;color:var(--ink);}
   table.ls tr.desc td{background:color-mix(in srgb,var(--blue) 4%,var(--paper));color:var(--ink);font-size:13px;line-height:1.55;white-space:pre-line;padding:12px 14px;}
@@ -637,7 +636,8 @@
       lg('Etapa', 'etapa na base mais recente da semana selecionada (base de ' + D.datas[W[st.wi].di].ref + ')'),
       lg('Filtros da tabela', 'etapa, grupo de problema, grupo responsável, pacote e contratada; o número entre parênteses é a quantidade de RNCs'),
       lg('Descrição', 'clique em “ver descrição” para abrir o texto completo da RNC'),
-      D.propDe ? lg('Proposta', 'proposta de solução registrada no SGQ (coluna “Proposta SGQ” da base mestra; ' + fmt(A.filter(function (l) { return prop(l) && prop(l)[1] === 'P'; }).length) + ' das ' + fmt(A.length) + ' desta seleção). Sem proposta no SGQ, mostra a solução sugerida da coluna “Solução”, marcada como Sugestão (' + fmt(A.filter(function (l) { return prop(l) && prop(l)[1] === 'S'; }).length) + '); — = nenhuma das duas') : '',
+      D.propDe ? lg('Proposta SGQ', 'proposta de solução registrada no SGQ (coluna “Proposta SGQ” da base mestra): ' + fmt(A.filter(function (l) { return sgq(l); }).length) + ' das ' + fmt(A.length) + ' em andamento desta seleção') : '',
+      D.propDe ? lg('Sugestão de solução', 'só para as RNCs ainda sem proposta no SGQ: solução sugerida pela equipe (coluna “Solução” da base mestra), não registrada no sistema: ' + fmt(A.filter(function (l) { return sug(l); }).length) + ' RNCs; — = sem sugestão') : '',
       D.acaoFonte ? lg('Ação', 'próxima ação de cada RNC, da coluna “' + esc(D.acaoFonte.coluna || 'Ação/Proposta') + '” da base mestra (' + fmt(A.filter(function (l) { return acao(l); }).length) + ' das ' + fmt(A.length) + ' em andamento desta seleção preenchidas); — = ainda sem ação') : '',
       D.acaoFonte && D.acaoFonte.encManual && D.acaoFonte.encManual.length ? lg('Encerradas após a base', fmt(D.acaoFonte.encManual.length) + ' RNCs em andamento na base de ' + D.datas[D.datas.length - 1].ref + ' já foram encerradas no sistema (check manual: Ação/Proposta = “Encerrado” na base mestra) e contam como encerradas: ' + D.acaoFonte.encManual.map(esc).join(', ')) : '']);
     lista(A);
@@ -673,6 +673,8 @@
   function acao(l) { return (D.acaoDe && D.acaoDe[l[0]]) || ''; }
   function prop(l) { return (D.propDe && D.propDe[l[0]]) || null; }
   function propTxt(l) { var p = prop(l); return p ? p[0] : ''; }
+  function sgq(l) { var p = prop(l); return p && p[1] === 'P' ? p[0] : ''; }
+  function sug(l) { var p = prop(l); return p && p[1] === 'S' ? p[0] : ''; }
   function resumo(l) { return (D.resumoDe && D.resumoDe[l[0]]) || ''; }
   var mapas = {};
   function mapa(di) { if (!mapas[di]) { var m = {}; D.datas[di].linhas.forEach(function (l) { m[l[0]] = l; }); mapas[di] = m; } return mapas[di]; }
@@ -727,18 +729,19 @@
     var MAX = 300, V = F.slice(0, MAX), U = mapa(D.datas.length - 1), info = function (l) { var u = U[l[0]]; return u && u.length > 10 ? u : l; };
     selects(A, passa);
     var refB = D.datas[W[wi].di].ref;
-    $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta registrada no SGQ; sem ela, a solução sugerida da base mestra, marcada como Sugestão">Proposta</th><th>Ação</th>' +
+    $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta de solução registrada no SGQ (coluna Proposta SGQ da base mestra)">Proposta SGQ</th><th title="Solução sugerida da base mestra (coluna Solução), só para as RNCs ainda sem proposta no SGQ">Sugestão de solução</th><th>Ação</th>' +
       '<th class="sem atual" title="Etapa na base de ' + refB + ', a mais recente da semana selecionada">Etapa · base de ' + curta(refB) + '</th>' +
       '<th>Grupo de problema</th><th>Grupo responsável</th><th>Prazo</th></tr></thead><tbody>' +
       V.map(function (l) {
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
           '<td class="rs">' + (resumo(l) ? esc(resumo(l)) : '<span class="muted" title="Sem resumo na base mestra; mostrando o título">' + esc(info(l)[10] || '') + '</span>') + (info(l)[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td>' +
-          '<td class="pp">' + (prop(l) ? (prop(l)[1] === 'S' ? '<span class="sug" title="Ainda sem proposta no SGQ: solução sugerida (coluna Solução da base mestra)">Sugestão</span><br><span class="sg">' + esc(prop(l)[0]) + '</span>' : esc(prop(l)[0])) : '<span class="z">—</span>') + '</td>' +
+          '<td class="pp">' + (sgq(l) ? esc(sgq(l)) : '<span class="z">—</span>') + '</td>' +
+          '<td class="pp sgc">' + (sug(l) ? esc(sug(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="ac">' + (acao(l) ? esc(acao(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="sem atual">' + etapaEm(l[0], W[wi].di) + '</td>' +
           '<td>' + (prob(l) === SEMG ? '<span class="z">' + SEMG + '</span>' : esc(prob(l))) + '</td>' +
           '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td><td>' + prazoTxt(l) + '</td></tr>' +
-          (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="10"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
+          (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="11"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
     $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. Título e descrição vêm da base mais recente.');
   }
