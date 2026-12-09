@@ -244,6 +244,7 @@
   table.et tr.fase td.wk b{font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;}
   table.et tr.fase[data-f]{cursor:pointer;} table.et tr.fase.on td{background:color-mix(in srgb,var(--blue) 16%,var(--paper));}
   table.et tr.tot td.wk b{font-size:14px;}
+:root{--g-execvale:color-mix(in srgb,var(--g-vale) 55%,#fff);}
   table.et td.mx,table.et th.mx{width:118px;min-width:96px;} table.et th.mx{text-transform:none;letter-spacing:0;font-size:12px;} table.et th.gc{cursor:pointer;} table.et th.gc:hover,table.et th.gc.on{color:var(--ink);} table.et th.mx .dot{margin-right:5px;} table.et td.mx.r,table.et th.mx.r{width:64px;min-width:56px;text-align:right;} table.et .cb b.z{color:var(--ink-soft);font-weight:400;} #gtab button .dot{margin-right:5px;} #gtab button .muted{font-size:11px;margin-left:2px;}
   table.et tr.fase[data-g]{cursor:pointer;} table.et tr.fase.gr td .chip{font-size:12px;font-weight:700;}
   .en{display:flex;gap:9px;align-items:flex-start;} .en .dot{margin:5px 0 0;flex:0 0 10px;}
@@ -430,8 +431,10 @@
 (function () {
   'use strict';
   var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', probF: '', gpTodos: false, gpAbre: {}, lpac: '' };
-  var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
+  var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Execução pela Vale': '--g-execvale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
   // com quem está a RNC: V = Vale (Vale, Implantação, Engenharia, Qualidade e grupo Contratada quando a contratada é a própria VALE), C = contratada, O = OIA; Registro conta para a OIA quando ela identificou
+  // grupo para exibição: Contratada com contratada VALE = execução pela própria Vale (igual aos quadros do topo)
+  function grp(l) { var g = D.grupos[l[6]]; return g === 'Contratada' && D.empresas[l[7]] === 'VALE' ? 'Execução pela Vale' : g; }
   function dono(l) { var g = D.grupos[l[6]]; return g === 'Contratada' ? (D.empresas[l[7]] === 'VALE' ? 'V' : 'C') : g === 'OIA' || (g === 'Registro' && l[1]) ? 'O' : g === 'Não informado' || g == null ? 'N' : 'V'; }
   function cor(g) { return 'var(' + (COR_G[g] || '--g-ni') + ')'; }
   function $(id) { return document.getElementById(id); }
@@ -511,7 +514,7 @@
     // fases
     var nF = D.fases.length, fc = [], fa = [], fg = [];
     for (var f = 0; f < nF; f++) { fc.push(0); fa.push(0); fg.push({}); }
-    A.forEach(function (l) { var f = D.faseDe[l[5]]; fc[f]++; var g = D.grupos[l[6]]; fg[f][g] = (fg[f][g] || 0) + 1; });
+    A.forEach(function (l) { var f = D.faseDe[l[5]]; fc[f]++; var g = grp(l); fg[f][g] = (fg[f][g] || 0) + 1; });
     if (Aant) Aant.forEach(function (l) { fa[D.faseDe[l[5]]]++; });
     var h = '';
     for (f = 0; f < nF; f++) {
@@ -521,18 +524,18 @@
         '<div class="s">' + (f === 0 ? '<b>RNCs novas</b> · ' : '') + pct(fc[f], A.length) + ' das em andamento</div><div class="mini">' + mini + '</div></button>';
     }
     $('flow').innerHTML = h;
-    var gsA = []; A.forEach(function (l) { var g = D.grupos[l[6]]; if (gsA.indexOf(g) < 0) gsA.push(g); });
+    var gsA = []; A.forEach(function (l) { var g = grp(l); if (gsA.indexOf(g) < 0) gsA.push(g); });
     gsA.sort(function (a, b) { return Object.keys(COR_G).indexOf(a) - Object.keys(COR_G).indexOf(b); });
     nota('flowNota', [
       lg('Cartões das fases', 'número grande = RNCs em andamento na fase; a faixa colorida embaixo mostra o grupo responsável: ' + legGrupos(gsA)),
       lg('Quadro', '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; só a base selecionada (base de ' + D.datas[di].ref + ')'),
-      lg('Grupo responsável', 'escolha um grupo acima do quadro para ver só as etapas dele (barra na cor do grupo; grupo da coluna F da base, então a execução pela Vale fica em Contratada); o filtro vale também para a lista de RNCs'),
+      lg('Grupo responsável', 'escolha um grupo acima do quadro para ver só as etapas dele (barra na cor do grupo; grupo da coluna F da base, mas as RNCs do grupo Contratada cuja contratada é a VALE aparecem como “Execução pela Vale”, como nos quadros do topo: Implantação + Engenharia + Qualidade + Vale + Execução pela Vale = Com a Vale); o filtro vale também para a lista de RNCs'),
       lg('Filtro', 'clique numa fase ou etapa para filtrar a lista de RNCs logo abaixo')]);
 
     // RNCs em andamento por etapa x grupo responsável: só a base selecionada
-    var ORD_G = ['Implantação', 'Engenharia', 'Qualidade', 'Vale', 'Contratada', 'OIA', 'Registro', 'Não informado'];
+    var ORD_G = ['Implantação', 'Engenharia', 'Qualidade', 'Vale', 'Execução pela Vale', 'Contratada', 'OIA', 'Registro', 'Não informado'];
     var mtx = {}, nG = {};
-    A.forEach(function (l) { var g = D.grupos[l[6]], x = mtx[l[5]] = mtx[l[5]] || {}; x[g] = (x[g] || 0) + 1; nG[g] = (nG[g] || 0) + 1; });
+    A.forEach(function (l) { var g = grp(l), x = mtx[l[5]] = mtx[l[5]] || {}; x[g] = (x[g] || 0) + 1; nG[g] = (nG[g] || 0) + 1; });
     var gAll = ORD_G.filter(function (g) { return nG[g] || ['Implantação', 'Engenharia', 'Qualidade'].indexOf(g) >= 0; });
     Object.keys(nG).forEach(function (g) { if (gAll.indexOf(g) < 0) gAll.push(g); });
     if (st.grupo && gAll.indexOf(st.grupo) < 0) gAll.push(st.grupo);
@@ -571,8 +574,8 @@
 
     // grupos
     var gc = {}, ga = {};
-    A.forEach(function (l) { var g = D.grupos[l[6]]; gc[g] = (gc[g] || 0) + 1; });
-    if (Aant) Aant.forEach(function (l) { var g = D.grupos[l[6]]; ga[g] = (ga[g] || 0) + 1; });
+    A.forEach(function (l) { var g = grp(l); gc[g] = (gc[g] || 0) + 1; });
+    if (Aant) Aant.forEach(function (l) { var g = grp(l); ga[g] = (ga[g] || 0) + 1; });
     var gk = Object.keys(gc).concat(Object.keys(ga).filter(function (g) { return !gc[g]; })).sort(function (a, b) { return (gc[b] || 0) - (gc[a] || 0); });
     var gm = Math.max.apply(null, gk.map(function (g) { return gc[g] || 0; }).concat([1]));
     $('grp').innerHTML = gk.map(function (g) {
@@ -614,7 +617,7 @@
     }
 
     // contratada x grupo
-    var ec = {}; A.forEach(function (l) { var e = D.empresas[l[7]], g = D.grupos[l[6]]; (ec[e] = ec[e] || { t: 0 }); ec[e].t++; ec[e][g] = (ec[e][g] || 0) + 1; });
+    var ec = {}; A.forEach(function (l) { var e = D.empresas[l[7]], g = grp(l); (ec[e] = ec[e] || { t: 0 }); ec[e].t++; ec[e][g] = (ec[e][g] || 0) + 1; });
     var ek = Object.keys(ec).sort(function (a, b) { return ec[b].t - ec[a].t; });
     var gks = gk.filter(function (g) { return gc[g]; });
     $('tabEmp').innerHTML = ek.length ? '<thead><tr><th class="nm">Contratada</th>' + gks.map(function (g) { return '<th class="r"><span class="chip"><i style="background:' + cor(g) + '"></i>' + esc(g) + '</span></th>'; }).join('') + '<th class="r">Total</th></tr></thead><tbody>' +
@@ -688,7 +691,7 @@
     $('lsSel').innerHTML =
       op('Etapa', 'etapa', function (l) { return [String(l[5]), (D.faseDe[l[5]] + 1) + '. ' + D.etapas[l[5]]]; }, st.etapa) +
       op('Grupo de problema', 'prob', function (l) { return [prob(l), prob(l)]; }, st.probF ? '' : st.prob) +
-      op('Grupo responsável', 'grupo', function (l) { return [D.grupos[l[6]], D.grupos[l[6]]]; }, st.grupo) +
+      op('Grupo responsável', 'grupo', function (l) { return [grp(l), grp(l)]; }, st.grupo) +
       op('Pacote', 'lpac', function (l) { return [pacLbl(l), pacLbl(l)]; }, st.lpac) +
       op('Contratada', 'emp', function (l) { return [D.empresas[l[7]], D.empresas[l[7]]]; }, st.emp);
   }
@@ -698,7 +701,7 @@
     function passa(l, sem) {
       if (st.fase >= 0 && D.faseDe[l[5]] !== st.fase) return false;
       if (sem !== 'etapa' && st.etapa >= 0 && l[5] !== st.etapa) return false;
-      if (sem !== 'grupo' && st.grupo && D.grupos[l[6]] !== st.grupo) return false;
+      if (sem !== 'grupo' && st.grupo && grp(l) !== st.grupo) return false;
       if (sem !== 'emp' && st.emp && D.empresas[l[7]] !== st.emp) return false;
       if (st.prazo && l[8] !== st.prazo) return false;
       if (sem !== 'lpac' && st.lpac && pacLbl(l) !== st.lpac) return false;
@@ -731,7 +734,7 @@
           '<td class="ac">' + (acao(l) ? esc(acao(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="sem atual">' + etapaEm(l[0], W[wi].di) + '</td>' +
           '<td>' + (prob(l) === SEMG ? '<span class="z">' + SEMG + '</span>' : esc(prob(l))) + '</td>' +
-          '<td><span class="chip"><i style="background:' + cor(D.grupos[l[6]]) + '"></i>' + esc(D.grupos[l[6]]) + '</span></td><td>' + prazoTxt(l) + '</td></tr>' +
+          '<td><span class="chip"><i style="background:' + cor(grp(l)) + '"></i>' + esc(grp(l)) + '</span></td><td>' + prazoTxt(l) + '</td></tr>' +
           (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="11"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
     $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. Título e descrição vêm da base mais recente.');
