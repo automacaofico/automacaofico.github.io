@@ -525,8 +525,8 @@
     gsA.sort(function (a, b) { return Object.keys(COR_G).indexOf(a) - Object.keys(COR_G).indexOf(b); });
     nota('flowNota', [
       lg('Cartões das fases', 'número grande = RNCs em andamento na fase; a faixa colorida embaixo mostra o grupo responsável: ' + legGrupos(gsA)),
-      lg('Quadro', 'linhas = etapas, colunas = grupo responsável da etapa (coluna F da base); cada barra tem a cor do grupo; só a base selecionada (base de ' + D.datas[di].ref + '). Execução pela Vale aparece em Contratada, como na base'),
-      lg('Grupo responsável', 'escolha um grupo acima do quadro (ou clique no nome da coluna) para ver só as etapas dele; o filtro vale também para a lista de RNCs'),
+      lg('Quadro', '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; só a base selecionada (base de ' + D.datas[di].ref + ')'),
+      lg('Grupo responsável', 'escolha um grupo acima do quadro para ver só as etapas dele (barra na cor do grupo; grupo da coluna F da base, então a execução pela Vale fica em Contratada); o filtro vale também para a lista de RNCs'),
       lg('Filtro', 'clique numa fase ou etapa para filtrar a lista de RNCs logo abaixo')]);
 
     // RNCs em andamento por etapa x grupo responsável: só a base selecionada
@@ -538,34 +538,33 @@
     if (st.grupo && gAll.indexOf(st.grupo) < 0) gAll.push(st.grupo);
     $('gtab').innerHTML = '<button type="button" data-g=""' + (st.grupo ? '' : ' class="on"') + '>Todos <span class="muted num">' + fmt(A.length) + '</span></button>' +
       gAll.map(function (g) { return '<button type="button" data-g="' + esc(g) + '"' + (st.grupo === g ? ' class="on"' : '') + '><i class="dot" style="background:' + cor(g) + '"></i>' + esc(g) + ' <span class="muted num">' + fmt(nG[g] || 0) + '</span></button>'; }).join('');
-    var cols = st.grupo ? [st.grupo] : gAll, um = cols.length === 1;
-    var soma = function (i) { return cols.reduce(function (a, g) { return a + ((mtx[i] || {})[g] || 0); }, 0); };
+    var cols = [st.grupo || ''], um = true;
+    var val = function (i, g) { var x = mtx[i] || {}; return g ? x[g] || 0 : Object.keys(x).reduce(function (a, k) { return a + x[k]; }, 0); };
+    var soma = function (i) { return val(i, cols[0]); };
     var ord = [], mx = 1;
-    D.etapas.forEach(function (e, i) { if (soma(i)) { ord.push(i); cols.forEach(function (g) { mx = Math.max(mx, (mtx[i] || {})[g] || 0); }); } });
+    D.etapas.forEach(function (e, i) { if (soma(i)) { ord.push(i); cols.forEach(function (g) { mx = Math.max(mx, val(i, g)); }); } });
     function cel(n, g) {
-      return '<td class="mx"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + (n ? fmt(n) : '·') + '</b>' + (n ? '<span class="tr"><i style="width:' + (100 * n / mx) + '%;background:' + cor(g) + '"></i></span>' : '') + '</div></td>';
+      return '<td class="wk at"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + (n ? fmt(n) : '·') + '</b>' + (n ? '<span class="tr"><i style="width:' + (100 * n / mx) + '%;background:' + (g ? cor(g) : 'var(--blue)') + '"></i></span>' : '') + '</div></td>';
     }
     var hd = '<tr><th class="nm">Etapa</th>' + cols.map(function (g) {
-      return '<th class="mx gc' + (st.grupo === g ? ' on' : '') + '" data-g="' + esc(g) + '" title="Filtrar por ' + esc(g) + '"><i class="dot" style="background:' + cor(g) + '"></i>' + esc(g) + '</th>';
+      return g ? '<th class="wk at"><i class="dot" style="background:' + cor(g) + '"></i>' + esc(g) + ' · RNCs em andamento · base ' + curta(D.datas[di].ref) + '</th>' : '<th class="wk at">RNCs em andamento · base ' + curta(D.datas[di].ref) + '</th>';
     }).join('') + (um ? '' : '<th class="mx r">Total</th>') + '</tr>';
     var body = '', fases = {};
     ord.forEach(function (i) { (fases[D.faseDe[i]] = fases[D.faseDe[i]] || []).push(i); });
     var NOTA = { 0: 'RNCs novas: recém-registradas ou na avaliação de procedência' };
-    var subF = function (its, g) { return its.reduce(function (a, i) { return a + ((mtx[i] || {})[g] || 0); }, 0); };
+    var subF = function (its, g) { return its.reduce(function (a, i) { return a + val(i, g); }, 0); };
     var totC = cols.map(function (g) { return subF(ord, g); }), totT = totC.reduce(function (a, b) { return a + b; }, 0);
     Object.keys(fases).sort(function (a, b) { return a - b; }).forEach(function (f) {
       var its = fases[f], sT = 0;
-      body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm">' + (+f + 1) + '. ' + esc(D.fases[f]) + (NOTA[f] ? ' <span class="nota">· ' + NOTA[f] + '</span>' : '') + '</td>' +
-        cols.map(function (g) { var n = subF(its, g); sT += n; return '<td class="mx"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + (n ? fmt(n) : '·') + '</b></div></td>'; }).join('') +
-        (um ? '' : '<td class="mx r"><b class="num">' + fmt(sT) + '</b></td>') + '</tr>';
+      body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm" colspan="2">' + (+f + 1) + '. ' + esc(D.fases[f]) + (NOTA[f] ? ' <span class="nota">· ' + NOTA[f] + '</span>' : '') + '</td></tr>';
       its.forEach(function (i) {
         var nm = curtaEtapa(D.etapas[i]);
         body += '<tr class="lin' + (st.etapa === i ? ' on' : '') + '" data-e="' + i + '" title="' + esc(D.etapas[i]) + '"><td class="nm"><b>' + esc(nm[0]) + '</b>' + (nm[1] ? ' · ' + esc(nm[1]) : '') + '</td>' +
-          cols.map(function (g) { return cel((mtx[i] || {})[g] || 0, g); }).join('') + (um ? '' : '<td class="mx r"><b class="num">' + fmt(soma(i)) + '</b></td>') + '</tr>';
+          cols.map(function (g) { return cel(val(i, g), g); }).join('') + (um ? '' : '<td class="mx r"><b class="num">' + fmt(soma(i)) + '</b></td>') + '</tr>';
       });
     });
     if (!ord.length) body += '<tr><td class="nm" colspan="' + (cols.length + 2) + '"><span class="muted">Nenhuma RNC em andamento com ' + esc(st.grupo) + ' nesta seleção.</span></td></tr>';
-    body += '<tr class="tot"><td class="nm">Total em andamento</td>' + totC.map(function (n) { return '<td class="mx"><div class="cb"><b class="num">' + fmt(n) + '</b></div></td>'; }).join('') + (um ? '' : '<td class="mx r"><b class="num">' + fmt(totT) + '</b></td>') + '</tr>';
+    body += '<tr class="tot"><td class="nm">Total em andamento</td>' + totC.map(function (n) { return '<td class="wk at"><div class="cb"><b class="num">' + fmt(n) + '</b></div></td>'; }).join('') + (um ? '' : '<td class="mx r"><b class="num">' + fmt(totT) + '</b></td>') + '</tr>';
     $('tabEt').innerHTML = '<thead>' + hd + '</thead><tbody>' + body + '</tbody>';
 
     // prazo (coluna K) e dias após o prazo (coluna H)
