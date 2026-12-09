@@ -322,6 +322,7 @@
   .visnota .li{display:inline-flex;align-items:center;gap:5px;margin-right:14px;white-space:nowrap;}
   .visnota .li .sq{flex:0 0 10px;} .visnota .bx{display:inline-block;width:16px;height:10px;border-radius:2px;}
   .hero2 .sub.leg{margin-top:6px;font-size:12px;color:var(--ink-soft);}
+  .hero2 .sub.leg .lg{display:block;margin-top:2px;}
   .vazio{padding:18px;text-align:center;color:var(--ink-soft);font-size:13px;}
 
   @media (max-width:900px){ .flow{grid-template-columns:repeat(2,1fr);} .ph:not(:last-child)::after{display:none;} .two{grid-template-columns:1fr;} }
@@ -351,7 +352,7 @@
     </div>
   </div>
   <div class="ctrl">
-    <span class="lab">Semana</span><div class="seg" id="dat"></div>
+    <span class="lab">Base</span><div class="seg" id="dat"></div>
     <span class="lab">Pacote</span><div class="seg" id="pac">
       <button type="button" data-p="t" class="on">Todos</button><button type="button" data-p="1">Pacote 1</button><button type="button" data-p="2">Pacote 2</button><button type="button" data-p="3">Pacote 3</button>
     </div>
@@ -435,6 +436,8 @@
   'use strict';
   var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', probF: '', gpTodos: false, gpAbre: {}, lpac: '' };
   var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
+  // com quem está a RNC: V = Vale (Vale, Implantação, Engenharia, Qualidade e grupo Contratada quando a contratada é a própria VALE), C = contratada, O = OIA; Registro conta para a OIA quando ela identificou
+  function dono(l) { var g = D.grupos[l[6]]; return g === 'Contratada' ? (D.empresas[l[7]] === 'VALE' ? 'V' : 'C') : g === 'OIA' || (g === 'Registro' && l[1]) ? 'O' : g === 'Não informado' || g == null ? 'N' : 'V'; }
   function cor(g) { return 'var(' + (COR_G[g] || '--g-ni') + ')'; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -474,16 +477,14 @@
   function legGrupos(gs) { return gs.map(function (g) { return li(cor(g), esc(g)); }).join(''); }
   function pacLbl(l) { return (l[3] ? 'P' + l[3] : 'sem pacote') + (l[2] ? ' · SUP' : ''); }
 
-  // semanas (segunda a domingo): cada semana usa a base mais recente dela
+  // uma entrada por base carregada: a evolução é sempre contra a base anterior
   var W = [];
   function segunda(ref) { var p = ref.split('/'), d = new Date(+p[2], +p[1] - 1, +p[0]); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
   function dm(d) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
   function semanas() {
     W = [];
     D.datas.forEach(function (x, i) {
-      var s = segunda(x.ref), k = dm(s), w = W[W.length - 1];
-      if (!w || w.k !== k) { var fim = new Date(s); fim.setDate(fim.getDate() + 6); W.push(w = { k: k, rot: 'Sem. ' + k, fim: dm(fim), bases: [] }); }
-      w.bases.push(i); w.di = i;
+      var k = curta(x.ref); W.push({ k: k, rot: 'Base ' + k, fim: k, bases: [i], di: i });
     });
   }
   function semDe(di) { for (var i = 0; i < W.length; i++) if (W[i].bases.indexOf(di) >= 0) return i; return -1; }
@@ -498,15 +499,19 @@
     var refAnt = ant ? W[wi - 1].rot.toLowerCase() : '';
     var dAnt = function (n, nAnt, bom) { return ant ? delta(n, nAnt, bom) + ' <span class="muted">vs ' + refAnt + '</span>' : '&nbsp;'; };
     var encA = ant ? ant.filter(function (l) { return l[4] === 'E'; }).length : 0, canA = ant ? ant.filter(function (l) { return l[4] === 'C'; }).length : 0;
+    // quadros: em andamento e com quem está a RNC (pelo grupo responsável da etapa)
+    var cntDono = function (X) { var c = { V: 0, C: 0, O: 0, N: 0 }, g = {}; (X || []).forEach(function (l) { var d = dono(l); c[d]++; var n = D.grupos[l[6]] === 'Contratada' && d === 'V' ? 'Execução pela Vale' : D.grupos[l[6]]; (g[d] = g[d] || {})[n] = (g[d][n] || 0) + 1; }); c.g = g; return c; };
+    var cd = cntDono(A), cdA = Aant ? cntDono(Aant) : null;
+    var detG = function (d) { var g = cd.g[d] || {}, ks = Object.keys(g); return ks.length > 1 ? ks.sort(function (a, b) { return g[b] - g[a]; }).map(function (k) { return esc(k) + ' ' + fmt(g[k]); }).join(' · ') : ''; };
+    var kDono = function (d, nome) { var dt = detG(d); return '<div class="kpi"><div class="k">' + nome + '</div><div class="v display num">' + fmt(cd[d]) + '</div><div class="d">' + pct(cd[d], A.length) + ' das em andamento</div><div class="d">' + dAnt(cd[d], cdA && cdA[d], true) + '</div>' + (dt ? '<div class="d">' + dt + '</div>' : '') + '</div>'; };
     $('kpis').innerHTML =
-      '<div class="kpi"><div class="k">RNCs no escopo</div><div class="v display num">' + fmt(L.length) + '</div><div class="d">' + dAnt(L.length, ant && ant.length) + '</div></div>' +
-      '<div class="kpi"><div class="k">Encerradas</div><div class="v display num">' + fmt(enc) + '</div><div class="d">' + dAnt(enc, encA) + '</div></div>' +
-      '<div class="kpi"><div class="k">Canceladas</div><div class="v display num">' + fmt(can) + '</div><div class="d">' + dAnt(can, canA) + '</div></div>' +
-      '<div class="kpi open"><div class="k">Em andamento</div><div class="v display num">' + fmt(A.length) + '</div><div class="d">' + dAnt(A.length, Aant && Aant.length, true) + '</div></div>';
+      '<div class="kpi open"><div class="k">RNCs em andamento</div><div class="v display num">' + fmt(A.length) + '</div><div class="d">de ' + fmt(L.length) + ' no escopo</div><div class="d">' + dAnt(A.length, Aant && Aant.length, true) + '</div></div>' +
+      kDono('V', 'Com a Vale') + kDono('C', 'Com as contratadas') + kDono('O', 'Com a OIA') +
+      (cd.N ? '<div class="kpi"><div class="k">Sem grupo responsável</div><div class="v display num">' + fmt(cd.N) + '</div><div class="d">' + pct(cd.N, A.length) + ' das em andamento</div></div>' : '');
     $('heroSub').innerHTML = (st.vis === 'oia' ? 'RNCs identificadas pela OIA (coluna D)' : 'Todas as origens: OIA, VALE e CONTRATADA') +
-      ' · ' + W[wi].rot + ' a ' + W[wi].fim + ' (base de ' + D.datas[di].ref + (W[wi].bases.length > 1 ? ', a mais recente da semana; também há ' + W[wi].bases.slice(0, -1).map(function (i) { return curta(D.datas[i].ref); }).join(', ') : '') + ') · ' + fmt(res) + ' de ' + fmt(L.length) + ' resolvidas (encerradas + canceladas).';
+      ' · base de ' + D.datas[di].ref + (ant ? ', comparada com a base de ' + D.datas[pd].ref : '') + ' · ' + fmt(res) + ' de ' + fmt(L.length) + ' resolvidas (' + fmt(enc) + ' encerradas + ' + fmt(can) + ' canceladas).';
 
-    nota('heroLeg', [ant ? lg('Números abaixo de cada total', 'variação contra a ' + refAnt + '. <span class="dn">Verde</span> = melhorou (mais resolvidas ou menos em andamento); <span class="up">vermelho</span> = piorou') : '']);
+    nota('heroLeg', [lg('Com quem está', 'pelo grupo responsável da etapa atual. Vale = Vale, Implantação, Engenharia e Qualidade, mais as RNCs do grupo Contratada cuja contratada é a própria VALE (execução pela Vale); contratadas = Contratada; OIA = OIA (e Registro, quando a OIA identificou)'), ant ? lg('Números abaixo de cada total', 'variação contra a ' + refAnt + '. <span class="dn">Verde</span> = melhorou (mais resolvidas ou menos em andamento); <span class="up">vermelho</span> = piorou') : '']);
 
     // fases
     var nF = D.fases.length, fc = [], fa = [], fg = [];
@@ -526,11 +531,11 @@
     nota('flowNota', [
       lg('Cartões das fases', 'número grande = RNCs em andamento na fase; a faixa colorida embaixo mostra o grupo responsável: ' + legGrupos(gsA)),
       ant ? lg('Variação nos cartões', LEG_VAR + ' (contra a ' + refAnt + ')') : '',
-      lg('Quadro', st.estr === 'grupo' ? 'cada barra tem a cor do grupo responsável (cabeçalho cinza = grupo e seu subtotal); a coluna com fundo azul é a semana atual e as colunas mais claras são as semanas anteriores, todas na mesma escala'
-        : '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; a coluna com fundo azul é a semana atual; as barras mais claras são as semanas anteriores, todas na mesma escala'),
+      lg('Quadro', st.estr === 'grupo' ? 'cada barra tem a cor do grupo responsável (cabeçalho cinza = grupo e seu subtotal); a coluna com fundo azul é a base selecionada e as colunas mais claras são as bases anteriores, todas na mesma escala'
+        : '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; a coluna com fundo azul é a base selecionada; as barras mais claras são as bases anteriores, todas na mesma escala'),
       lg('Filtro', 'clique numa fase ou etapa para filtrar a lista de RNCs logo abaixo')]);
 
-    // evolução por etapa: uma coluna por semana (até as 8 últimas), barras na mesma escala
+    // evolução por etapa: uma coluna por base (até as 8 últimas), barras na mesma escala
     var k0 = Math.max(0, wi - 7), SW = [], porSem = [];
     for (var k = k0; k <= wi; k++) { SW.push(k); var c = {}; abertas(escopo(W[k].di)).forEach(function (l) { c[l[5]] = (c[l[5]] || 0) + 1; }); porSem.push(c); }
     var nS = SW.length, mx = 1, ord = [];
@@ -539,7 +544,7 @@
       return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + fmt(n) + '</b><span class="tr"><i style="width:' + (100 * n / m) + '%;background:' + (c || 'var(--blue)') + '"></i></span></div></td>';
     }
     var hd = '<tr><th class="nm">' + (st.estr === 'grupo' ? 'Grupo responsável · etapa' : 'Etapa') + '</th>' + SW.map(function (k, j) {
-      return '<th class="wk' + (j === nS - 1 ? ' at' : '') + '" title="' + W[k].k + ' a ' + W[k].fim + ' · base de ' + D.datas[W[k].di].ref + '">' + W[k].rot + (j === nS - 1 ? ' <small>(atual)</small>' : '') + '</th>';
+      return '<th class="wk' + (j === nS - 1 ? ' at' : '') + '" title="Base de ' + D.datas[W[k].di].ref + '">' + W[k].rot + (j === nS - 1 ? ' <small>(selecionada)</small>' : '') + '</th>';
     }).join('') + '</tr>';
     var body = '', fases = {}, nC = nS + 1;
     ord.forEach(function (i) { (fases[D.faseDe[i]] = fases[D.faseDe[i]] || []).push(i); });
@@ -617,8 +622,8 @@
         '<div><b' + (novasAb ? ' class="up"' : '') + '>' + fmt(novas) + '</b><span>novas no escopo (' + fmt(novasAb) + ' em andamento)</span></div>';
       nota('movNota', [lg('Cores', '<span class="dn">verde</span> = resolvidas no período (bom); <span class="up">vermelho</span> = voltaram de fase, reabriram ou entraram novas em andamento (atenção); preto = sem alerta')]);
     } else {
-      $('movTit').textContent = 'Movimentação entre as semanas';
-      $('mov').innerHTML = '<div class="vazio" style="grid-column:1/-1;border:none">É a semana mais antiga carregada; não há semana anterior para comparar.</div>';
+      $('movTit').textContent = 'Movimentação entre as bases';
+      $('mov').innerHTML = '<div class="vazio" style="grid-column:1/-1;border:none">É a base mais antiga carregada; não há base anterior para comparar.</div>';
       nota('movNota', []);
     }
 
@@ -633,7 +638,7 @@
     nota('empNota', [lg('Cores das colunas', 'grupo responsável: ' + legGrupos(gks)), lg('Leitura', 'RNCs em andamento de cada contratada por grupo responsável; cinza claro = zero'), lg('Filtro', 'clique numa contratada para filtrar a lista')]);
     nota('lsNota', [lg('Prazo', '<span class="pz p">No prazo</span> <span class="pz t">Atrasada há N dias</span> <span class="pz s">Sem prazo</span>'),
       lg('Grupo responsável', legGrupos(gsA)),
-      lg('Etapa', 'etapa na base mais recente da semana selecionada (base de ' + D.datas[W[st.wi].di].ref + ')'),
+      lg('Etapa', 'etapa na base selecionada (base de ' + D.datas[W[st.wi].di].ref + ')'),
       lg('Filtros da tabela', 'etapa, grupo de problema, grupo responsável, pacote e contratada; o número entre parênteses é a quantidade de RNCs'),
       lg('Descrição', 'clique em “ver descrição” para abrir o texto completo da RNC'),
       D.propDe ? lg('Proposta SGQ', 'proposta de solução registrada no SGQ (coluna “Proposta SGQ” da base mestra): ' + fmt(A.filter(function (l) { return sgq(l); }).length) + ' das ' + fmt(A.length) + ' em andamento desta seleção') : '',
@@ -730,7 +735,7 @@
     selects(A, passa);
     var refB = D.datas[W[wi].di].ref;
     $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta de solução registrada no SGQ (coluna Proposta SGQ da base mestra)">Proposta SGQ</th><th title="Solução sugerida da base mestra (coluna Solução), só para as RNCs ainda sem proposta no SGQ">Sugestão de solução</th><th>Ação</th>' +
-      '<th class="sem atual" title="Etapa na base de ' + refB + ', a mais recente da semana selecionada">Etapa · base de ' + curta(refB) + '</th>' +
+      '<th class="sem atual" title="Etapa na base de ' + refB + ', a base selecionada">Etapa · base de ' + curta(refB) + '</th>' +
       '<th>Grupo de problema</th><th>Grupo responsável</th><th>Prazo</th></tr></thead><tbody>' +
       V.map(function (l) {
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
@@ -752,12 +757,12 @@
       '<b>Identificadas pela OIA:</b> coluna D (Identificado por) = OIA, o mesmo filtro do indicador de RNCs do avanço. <b>Visão geral:</b> todas as origens (OIA, VALE e CONTRATADA), mesmo escopo.',
       'Etapa = coluna E; grupo responsável = coluna F. <b>Resolvidas</b> = etapa Encerrado ou Cancelado (as duas têm STATUS DA RNC = ENCERRADA). A fase de <b>Registro</b> (registro da NC e avaliação de procedência) reúne as RNCs novas.',
       '<b>Prazo:</b> coluna K (STATUS DA RNC) das RNCs em andamento: NO PRAZO, ATRASADO ou SEM PRAZO. Dias de atraso = data da base menos o Prazo da etapa (coluna H), que é o prazo da etapa em que a RNC está.',
-      '<b>Grupos de problema:</b> coluna Grupos da base mestra de RNCs (agrupamento por tipo de problema, feito pela equipe). É ligado pelo código da RNC, então vale para todas as semanas; RNC sem grupo aparece como “Sem grupo”.',
-      '<b>Semanas</b> de segunda a domingo. Quando há mais de uma base na mesma semana (ex.: 16/11 e 18/11), vale a mais recente; a lista de RNCs mostra a etapa dessa base mais recente.',
+      '<b>Grupos de problema:</b> coluna Grupos da base mestra de RNCs (agrupamento por tipo de problema, feito pela equipe). É ligado pelo código da RNC, então vale para todas as bases; RNC sem grupo aparece como “Sem grupo”.',
+      '<b>Evolução:</b> cada base carregada é um ponto da evolução; os números “vs base dd/mm” comparam a base selecionada com a base imediatamente anterior.',
       'As bases de 16/11 e 18/11 trazem nomes antigos de algumas etapas (ex.: “Avaliação da proposta de disposição - OIA”); eles foram unificados com o nome atual (“Avaliar e dar parecer sobre a proposta - OIA”).'
     ].map(function (s) { return '<li>' + s + '</li>'; }).join('');
-    $('src').innerHTML = '<thead><tr><th>Semana</th><th>Base</th><th>Arquivo</th><th>Aba</th><th>RNCs lidas</th><th>No escopo</th></tr></thead><tbody>' +
-      D.datas.map(function (d, i) { var w = W[semDe(i)]; return '<tr><td>' + w.rot + (w.di === i ? '' : ' <span class="muted">(não usada: há base mais recente na semana)</span>') + '</td><td>' + d.ref + '</td><td>' + esc(d.arquivo) + '</td><td>' + esc(d.aba) + '</td><td class="num">' + fmt(d.lidas) + '</td><td class="num">' + fmt(d.escopo) + '</td></tr>'; }).join('') + '</tbody>';
+    $('src').innerHTML = '<thead><tr><th>Base</th><th>Arquivo</th><th>Aba</th><th>RNCs lidas</th><th>No escopo</th></tr></thead><tbody>' +
+      D.datas.map(function (d, i) { var w = W[semDe(i)]; return '<tr><td>' + d.ref + '</td><td>' + esc(d.arquivo) + '</td><td>' + esc(d.aba) + '</td><td class="num">' + fmt(d.lidas) + '</td><td class="num">' + fmt(d.escopo) + '</td></tr>'; }).join('') + '</tbody>';
   }
 
   function seg(id, attr, key, conv) {
@@ -801,7 +806,7 @@
 
   fetch('dados.json?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
     D = d; semanas(); st.wi = W.length - 1;
-    $('dat').innerHTML = W.map(function (w, i) { return '<button type="button" data-w="' + i + '" class="' + (i === st.wi ? 'on' : '') + '" title="' + w.k + ' a ' + w.fim + ' · bases de ' + basesTxt(w) + '">' + w.rot + '</button>'; }).join('');
+    $('dat').innerHTML = W.map(function (w, i) { return '<button type="button" data-w="' + i + '" class="' + (i === st.wi ? 'on' : '') + '" title="Base de ' + D.datas[w.di].ref + '">' + w.rot + '</button>'; }).join('');
     ligar(); render();
   }).catch(function (e) { $('heroSub').textContent = 'Não consegui carregar os dados (' + e.message + ').'; });
 })();
