@@ -244,6 +244,7 @@
   table.et tr.fase td.wk b{font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;}
   table.et tr.fase[data-f]{cursor:pointer;} table.et tr.fase.on td{background:color-mix(in srgb,var(--blue) 16%,var(--paper));}
   table.et tr.tot td.wk b{font-size:14px;}
+  table.et td.mx,table.et th.mx{width:118px;min-width:96px;} table.et th.mx{text-transform:none;letter-spacing:0;font-size:12px;} table.et th.gc{cursor:pointer;} table.et th.gc:hover,table.et th.gc.on{color:var(--ink);} table.et th.mx .dot{margin-right:5px;} table.et td.mx.r,table.et th.mx.r{width:64px;min-width:56px;text-align:right;} table.et .cb b.z{color:var(--ink-soft);font-weight:400;} #gtab button .dot{margin-right:5px;} #gtab button .muted{font-size:11px;margin-left:2px;}
   table.et tr.fase[data-g]{cursor:pointer;} table.et tr.fase.gr td .chip{font-size:12px;font-weight:700;}
   .en{display:flex;gap:9px;align-items:flex-start;} .en .dot{margin:5px 0 0;flex:0 0 10px;}
   .en small{display:block;font-size:11.5px;color:var(--ink-soft);}
@@ -380,9 +381,7 @@
   <p class="visnota" id="flowNota"></p>
   <div class="flow" id="flow"></div>
   <section class="card" style="margin-top:16px">
-    <div class="ctrl" style="margin:0 0 10px"><span class="lab">Agrupar o quadro por</span><div class="seg" id="estr">
-      <button type="button" data-s="fase" class="on">Fase</button><button type="button" data-s="grupo">Grupo responsável</button>
-    </div></div>
+    <div class="ctrl" style="margin:0 0 10px"><span class="lab">Grupo responsável</span><div class="seg" id="gtab"></div></div>
     <div class="tablewrap"><table class="et" id="tabEt"></table></div>
   </section>
 
@@ -526,53 +525,47 @@
     gsA.sort(function (a, b) { return Object.keys(COR_G).indexOf(a) - Object.keys(COR_G).indexOf(b); });
     nota('flowNota', [
       lg('Cartões das fases', 'número grande = RNCs em andamento na fase; a faixa colorida embaixo mostra o grupo responsável: ' + legGrupos(gsA)),
-      lg('Quadro', (st.estr === 'grupo' ? 'cada barra tem a cor do grupo responsável (cabeçalho cinza = grupo e seu subtotal)'
-        : '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>') + '; só a base selecionada (base de ' + D.datas[di].ref + ')'),
+      lg('Quadro', 'linhas = etapas, colunas = grupo responsável da etapa (coluna F da base); cada barra tem a cor do grupo; só a base selecionada (base de ' + D.datas[di].ref + '). Execução pela Vale aparece em Contratada, como na base'),
+      lg('Grupo responsável', 'escolha um grupo acima do quadro (ou clique no nome da coluna) para ver só as etapas dele; o filtro vale também para a lista de RNCs'),
       lg('Filtro', 'clique numa fase ou etapa para filtrar a lista de RNCs logo abaixo')]);
 
-    // RNCs em andamento por etapa: só a base selecionada
-    var k0 = wi, SW = [], porSem = [];
-    for (var k = k0; k <= wi; k++) { SW.push(k); var c = {}; abertas(escopo(W[k].di)).forEach(function (l) { c[l[5]] = (c[l[5]] || 0) + 1; }); porSem.push(c); }
-    var nS = SW.length, mx = 1, ord = [];
-    D.etapas.forEach(function (e, i) { var v = false; porSem.forEach(function (c) { if (c[i]) { v = true; mx = Math.max(mx, c[i]); } }); if (v) ord.push(i); });
-    function cel(n, j, m, c) {
-      return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + fmt(n) + '</b><span class="tr"><i style="width:' + (100 * n / m) + '%;background:' + (c || 'var(--blue)') + '"></i></span></div></td>';
+    // RNCs em andamento por etapa x grupo responsável: só a base selecionada
+    var ORD_G = ['Implantação', 'Engenharia', 'Qualidade', 'Vale', 'Contratada', 'OIA', 'Registro', 'Não informado'];
+    var mtx = {}, nG = {};
+    A.forEach(function (l) { var g = D.grupos[l[6]], x = mtx[l[5]] = mtx[l[5]] || {}; x[g] = (x[g] || 0) + 1; nG[g] = (nG[g] || 0) + 1; });
+    var gAll = ORD_G.filter(function (g) { return nG[g] || ['Implantação', 'Engenharia', 'Qualidade'].indexOf(g) >= 0; });
+    Object.keys(nG).forEach(function (g) { if (gAll.indexOf(g) < 0) gAll.push(g); });
+    if (st.grupo && gAll.indexOf(st.grupo) < 0) gAll.push(st.grupo);
+    $('gtab').innerHTML = '<button type="button" data-g=""' + (st.grupo ? '' : ' class="on"') + '>Todos <span class="muted num">' + fmt(A.length) + '</span></button>' +
+      gAll.map(function (g) { return '<button type="button" data-g="' + esc(g) + '"' + (st.grupo === g ? ' class="on"' : '') + '><i class="dot" style="background:' + cor(g) + '"></i>' + esc(g) + ' <span class="muted num">' + fmt(nG[g] || 0) + '</span></button>'; }).join('');
+    var cols = st.grupo ? [st.grupo] : gAll, um = cols.length === 1;
+    var soma = function (i) { return cols.reduce(function (a, g) { return a + ((mtx[i] || {})[g] || 0); }, 0); };
+    var ord = [], mx = 1;
+    D.etapas.forEach(function (e, i) { if (soma(i)) { ord.push(i); cols.forEach(function (g) { mx = Math.max(mx, (mtx[i] || {})[g] || 0); }); } });
+    function cel(n, g) {
+      return '<td class="mx"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + (n ? fmt(n) : '·') + '</b>' + (n ? '<span class="tr"><i style="width:' + (100 * n / mx) + '%;background:' + cor(g) + '"></i></span>' : '') + '</div></td>';
     }
-    var hd = '<tr><th class="nm">' + (st.estr === 'grupo' ? 'Grupo responsável · etapa' : 'Etapa') + '</th>' + SW.map(function (k, j) {
-      return '<th class="wk' + (j === nS - 1 ? ' at' : '') + '" title="Base de ' + D.datas[W[k].di].ref + '">' + 'RNCs em andamento · ' + W[k].rot.toLowerCase() + '</th>';
-    }).join('') + '</tr>';
-    var body = '', fases = {}, nC = nS + 1;
+    var hd = '<tr><th class="nm">Etapa</th>' + cols.map(function (g) {
+      return '<th class="mx gc' + (st.grupo === g ? ' on' : '') + '" data-g="' + esc(g) + '" title="Filtrar por ' + esc(g) + '"><i class="dot" style="background:' + cor(g) + '"></i>' + esc(g) + '</th>';
+    }).join('') + (um ? '' : '<th class="mx r">Total</th>') + '</tr>';
+    var body = '', fases = {};
     ord.forEach(function (i) { (fases[D.faseDe[i]] = fases[D.faseDe[i]] || []).push(i); });
-    var tot = porSem.map(function () { return 0; });
     var NOTA = { 0: 'RNCs novas: recém-registradas ou na avaliação de procedência' };
-    if (st.estr === 'grupo') {
-      // grupo responsável de cada etapa (coluna F): o mais frequente na base
-      var gc = {};
-      for (var k2 = k0; k2 <= wi; k2++) abertas(escopo(W[k2].di)).forEach(function (l) { var x = gc[l[5]] = gc[l[5]] || {}; x[l[6]] = (x[l[6]] || 0) + 1; });
-      var gDe = {}, gOrd = [], gEt = {};
-      ord.forEach(function (i) { var x = gc[i], g = +Object.keys(x).sort(function (a, b) { return x[b] - x[a]; })[0]; gDe[i] = g; if (!gEt[g]) { gEt[g] = []; gOrd.push(g); } gEt[g].push(i); });
-      gOrd.forEach(function (g) {
-        var nmG = D.grupos[g], sub = porSem.map(function (c) { return gEt[g].reduce(function (a, i) { return a + (c[i] || 0); }, 0); });
-        body += '<tr class="fase gr' + (st.grupo === nmG ? ' on' : '') + '" data-g="' + esc(nmG) + '"><td class="nm"><span class="chip" style="color:inherit"><i style="background:' + cor(nmG) + '"></i>' + esc(nmG) + '</span></td>' +
-          sub.map(function (n, j) { return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><b class="num">' + fmt(n) + '</b></td>'; }).join('') + '</tr>';
-        gEt[g].forEach(function (i) {
-          var nm = curtaEtapa(D.etapas[i]);
-          porSem.forEach(function (c, j) { tot[j] += c[i] || 0; });
-          body += '<tr class="lin' + (st.etapa === i ? ' on' : '') + '" data-e="' + i + '" title="' + esc(D.etapas[i]) + '"><td class="nm"><b>' + esc(nm[0]) + '</b>' + (nm[1] ? ' · ' + esc(nm[1]) : '') + ' <span class="muted">· fase ' + (D.faseDe[i] + 1) + '</span></td>' +
-            porSem.map(function (c, j) { return cel(c[i] || 0, j, mx, cor(nmG)); }).join('') + '</tr>';
-        });
-      });
-    } else
+    var subF = function (its, g) { return its.reduce(function (a, i) { return a + ((mtx[i] || {})[g] || 0); }, 0); };
+    var totC = cols.map(function (g) { return subF(ord, g); }), totT = totC.reduce(function (a, b) { return a + b; }, 0);
     Object.keys(fases).sort(function (a, b) { return a - b; }).forEach(function (f) {
-      body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm" colspan="' + nC + '">' + (+f + 1) + '. ' + esc(D.fases[f]) + (NOTA[f] ? ' <span class="nota">· ' + NOTA[f] + '</span>' : '') + '</td></tr>';
-      fases[f].forEach(function (i) {
+      var its = fases[f], sT = 0;
+      body += '<tr class="fase' + (st.fase === +f ? ' on' : '') + '" data-f="' + f + '"><td class="nm">' + (+f + 1) + '. ' + esc(D.fases[f]) + (NOTA[f] ? ' <span class="nota">· ' + NOTA[f] + '</span>' : '') + '</td>' +
+        cols.map(function (g) { var n = subF(its, g); sT += n; return '<td class="mx"><div class="cb"><b class="num' + (n ? '' : ' z') + '">' + (n ? fmt(n) : '·') + '</b></div></td>'; }).join('') +
+        (um ? '' : '<td class="mx r"><b class="num">' + fmt(sT) + '</b></td>') + '</tr>';
+      its.forEach(function (i) {
         var nm = curtaEtapa(D.etapas[i]);
-        porSem.forEach(function (c, j) { tot[j] += c[i] || 0; });
         body += '<tr class="lin' + (st.etapa === i ? ' on' : '') + '" data-e="' + i + '" title="' + esc(D.etapas[i]) + '"><td class="nm"><b>' + esc(nm[0]) + '</b>' + (nm[1] ? ' · ' + esc(nm[1]) : '') + '</td>' +
-          porSem.map(function (c, j) { return cel(c[i] || 0, j, mx); }).join('') + '</tr>';
+          cols.map(function (g) { return cel((mtx[i] || {})[g] || 0, g); }).join('') + (um ? '' : '<td class="mx r"><b class="num">' + fmt(soma(i)) + '</b></td>') + '</tr>';
       });
     });
-    body += '<tr class="tot"><td class="nm">Total em andamento</td>' + tot.map(function (n, j) { return '<td class="wk' + (j === nS - 1 ? ' at' : '') + '"><b class="num">' + fmt(n) + '</b></td>'; }).join('') + '</tr>';
+    if (!ord.length) body += '<tr><td class="nm" colspan="' + (cols.length + 2) + '"><span class="muted">Nenhuma RNC em andamento com ' + esc(st.grupo) + ' nesta seleção.</span></td></tr>';
+    body += '<tr class="tot"><td class="nm">Total em andamento</td>' + totC.map(function (n) { return '<td class="mx"><div class="cb"><b class="num">' + fmt(n) + '</b></div></td>'; }).join('') + (um ? '' : '<td class="mx r"><b class="num">' + fmt(totT) + '</b></td>') + '</tr>';
     $('tabEt').innerHTML = '<thead>' + hd + '</thead><tbody>' + body + '</tbody>';
 
     // prazo (coluna K) e dias após o prazo (coluna H)
@@ -768,9 +761,10 @@
     });
   }
   function ligar() {
-    seg('vis', 'data-v', 'vis'); seg('pac', 'data-p', 'pac'); seg('fre', 'data-f', 'fre'); seg('dat', 'data-w', 'wi', Number); seg('estr', 'data-s', 'estr');
+    seg('vis', 'data-v', 'vis'); seg('pac', 'data-p', 'pac'); seg('fre', 'data-f', 'fre'); seg('dat', 'data-w', 'wi', Number);
+    $('gtab').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; st.grupo = b.getAttribute('data-g'); st.etapa = -1; render(); });
     $('flow').addEventListener('click', function (ev) { var b = ev.target.closest('.ph'); if (!b) return; var f = +b.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); });
-    function porEtapa(ev) { var gz = ev.target.closest('tr.fase[data-g]'); if (gz) { var g = gz.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; st.etapa = -1; render(); irLista(); return; } var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; render(); irLista(); }
+    function porEtapa(ev) { var gz = ev.target.closest('th[data-g]'); if (gz) { var g = gz.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; st.etapa = -1; render(); irLista(); return; } var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; render(); irLista(); }
     $('tabEt').addEventListener('click', porEtapa);
     $('tabEmp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin'); if (!t) return; var e = t.getAttribute('data-emp'); st.emp = st.emp === e ? '' : e; render(); irLista(); });
     $('grp').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; render(); irLista(); });
