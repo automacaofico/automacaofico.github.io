@@ -127,10 +127,26 @@
   }
   function imagemCheia(pres, img, alt, fallbackTitulo, fallbackLinhas, logo) {
     const s = pres.addSlide();
-    if (img) { s.addImage({ data: img.data, x: 0, y: 0, w: W, h: H, altText: alt }); return; }
+    if (img) { s.addImage({ data: img.data, x: 0, y: 0, w: W, h: H, altText: alt }); return s; }
     moldura(pres, s, logo, fallbackTitulo);
     s.addText(fallbackLinhas.map((t, i) => ({ text: t, options: { breakLine: i < fallbackLinhas.length - 1 } })),
       { x: 1.37, y: 2.2, w: 23, h: 10, fontFace: FONTE, fontSize: 28, color: '555555', valign: 'top', paraSpaceAfter: 18, isTextBox: true });
+  }
+  /* Fluxo: reescreve o texto dos quadros verdes INFRA S.A / VALE (sobre a imagem do modelo) com o bullet da data
+     que cada um preenche na planilha (colunas DATA – INCLUSÃO / CONCLUSÃO). Coordenadas da imagem 2000x1125 px. */
+  function fluxoDatas(pres, s) {
+    const k = W / 2000;
+    const quadro = (x0, x1, texto, data) => {
+      s.addShape(pres.shapes.RECTANGLE, { x: (x0 + 4) * k, y: 308 * k, w: (x1 - x0 - 8) * k, h: 97 * k, fill: { color: 'D9F3D0' }, line: { color: 'D9F3D0' } });
+      s.addText([
+        { text: texto, options: { breakLine: true } },
+        { text: data, options: { bullet: { indent: 14 }, bold: true, color: VERDE } }
+      ], { x: (x0 + 14) * k, y: 311 * k, w: (x1 - x0 - 26) * k, h: 93 * k, fontFace: 'Calibri', fontSize: 17.5, color: TXT, margin: 0, valign: 'top', lineSpacingMultiple: 0.92, paraSpaceAfter: 2, isTextBox: true });
+    };
+    quadro(448, 1100, 'A equipe percorre a obra conforme disponibilidade, registra as pendências e evidencia no Quadro de Pontos de Atenção do Relatório de Avaliação de Obras com o status “Aguardando Correção”.',
+      'Data de inclusão da pendência (coluna DATA – INCLUSÃO);');
+    quadro(1252, 1904, 'Trata as pendências conforme disponibilidade e insere a evidência de saneamento na coluna “Status” no Quadro de Pontos de Atenção, alterando o status para “Concluído”.',
+      'Data de conclusão da pendência (coluna DATA – CONCLUSÃO);');
   }
   function avanco(pres, logo, n, antigas, novas, o = {}) {
     const s = pres.addSlide(); moldura(pres, s, logo, o.titulo || 'Avanço das pendências validadas', 1.05);
@@ -379,7 +395,8 @@
     secao('Infraestrutura');
     capa(pres, mod.capa, proximaReuniao(hoje));
     imagemCheia(pres, mod.sumario, 'Sumário', 'Sumário:', ['Fluxo de Pendências INFRA', 'Avanço e evolução das pendências', 'Estratificação das pendências concluídas por pacote', 'Pendência não conforme e novas pendências', 'Retornos, pontos de atenção e próximos passos'], mod.logo);
-    imagemCheia(pres, mod.fluxo, 'Fluxo de Pendências INFRA', 'Fluxo de Pendências INFRA', ['(Imagem do fluxo não encontrada: selecione a pasta Consolidado, que contém "Modelo PPT")'], mod.logo);
+    const sFluxo = imagemCheia(pres, mod.fluxo, 'Fluxo de Pendências INFRA', 'Fluxo de Pendências INFRA', ['(Imagem do fluxo não encontrada: selecione a pasta Consolidado, que contém "Modelo PPT")'], mod.logo);
+    if (sFluxo) fluxoDatas(pres, sFluxo);
     avanco(pres, mod.logo, n, antigas, novas);
     dados.pacotes.forEach(p => pacoteSlides(pres, mod.logo, p, pendentes.filter(i => i.pacote === p.pacote), fotos));
     reinspecaoSlides(pres, 'VALIDADAS PELA INFRA', reVal, fotos);
