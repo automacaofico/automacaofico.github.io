@@ -1,4 +1,4 @@
-import { API, AXIS_URL, RISK, STATUS, $, formatKm, api, mapStyle, axisTools, addRadarLayers, showLdlsOnMap, zoomLdl } from '../shared.js?v=20261214-2';
+import { API, AXIS_URL, RISK, STATUS, $, formatKm, api, mapStyle, axisTools, addRadarLayers, showLdlsOnMap, zoomLdl } from '../shared.js?v=20261214-3';
 
 // Gestao a vista (TV da sala): sem login, so dados publicos do Radar e do CCO.
 const S = { fronts: [], ldls: [], axis: [], map: null, tools: null, popup: null, lastOk: 0, fitKey: '', bound: false };

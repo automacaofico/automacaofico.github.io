@@ -1,4 +1,4 @@
-import{API,AXIS_URL,RISK,STATUS,PACKAGES,$,formatKm,fmtDate,api,mapStyle,axisTools,addRadarLayers,fitFront,installPwa}from'./shared.js?v=20260813-4';
+import{API,AXIS_URL,RISK,STATUS,PACKAGES,$,formatKm,fmtDate,api,mapStyle,axisTools,addRadarLayers,fitFront,installPwa}from'./shared.js?v=20261214-3';
 let state={fronts:[],ldls:[],axis:[],map:null,tools:null,popup:null,kmPopup:null},date=new Date();const els={date:$('date'),list:$('front-list'),search:$('search'),freshness:$('freshness')};
 document.head.insertAdjacentHTML('beforeend','<style>.dashboard-grid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(320px,.7fr);gap:10px;margin-top:10px}.map-card{overflow:hidden}.side-panel{padding:14px;max-height:530px;overflow:auto}.panel-head{position:sticky;top:-14px;background:#fff;z-index:2;padding:4px 0 12px}.panel-head h2{font-size:28px;margin:2px 0 9px}@media(max-width:900px){.dashboard-grid{grid-template-columns:1fr}.side-panel{max-height:none}}</style>');
 function dayRange(){const d=els.date.value||new Date().toISOString().slice(0,10);return{from:new Date(`${d}T00:00:00`).toISOString(),to:new Date(`${d}T23:59:59.999`).toISOString()};}

@@ -1,4 +1,4 @@
-import { AXIS_URL, RISK, STATUS, $, formatKm, fmtDate, api, mapStyle, axisTools, addRadarLayers, fitFront } from '../shared.js?v=20261214-2';
+import { AXIS_URL, RISK, STATUS, $, formatKm, fmtDate, api, mapStyle, axisTools, addRadarLayers, fitFront } from '../shared.js?v=20261214-3';
 
 let data = [], filtered = [], map = null, axis = [], tools = null, popup = null, ready = false, selected = null;
 
