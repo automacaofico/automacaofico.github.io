@@ -1,0 +1,153 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Montserrat:wght@800;900&display=swap');
+/* Radar FICO - camada de acabamento premium (profundidade, motion, legibilidade, acessibilidade).
+   Carrega por ultimo em todas as telas. Prefixo "body" eleva a especificidade acima do CSS injetado pelo JS. */
+:root{
+  color-scheme:light;
+  --muted:#4d6270;
+  --cyan-ink:#0a7080;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --elev-1:0 1px 2px rgba(6,28,45,.06),0 4px 12px -2px rgba(6,28,45,.08);
+  --elev-2:0 2px 4px rgba(6,28,45,.06),0 12px 28px -6px rgba(6,28,45,.16);
+  --elev-3:0 4px 8px rgba(6,28,45,.08),0 28px 64px -12px rgba(6,28,45,.32);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.16);
+  --ring:0 0 0 2px #fff,0 0 0 5px rgba(10,112,128,.85);
+}
+[hidden]{display:none!important}
+::selection{background:rgba(22,168,186,.28)}
+button,.button,a,input,select,textarea,label{touch-action:manipulation}
+dialog{overscroll-behavior:contain}
+h1,h2{text-wrap:balance}
+body p{text-wrap:pretty}
+body .kpis strong,body .tv-kpis strong{font-variant-numeric:tabular-nums}
+
+/* acessibilidade */
+.skip-link{position:fixed;left:.75rem;top:-4rem;z-index:100;padding:.7rem 1rem;background:#fff;color:var(--ink);font-weight:800;box-shadow:var(--elev-3);transition:top .2s var(--ease-out)}
+.skip-link:focus{top:.75rem}
+body :is(button,.button,input,select,textarea,a,summary,[tabindex]):focus-visible{outline:2px solid transparent;box-shadow:var(--ring)!important}
+@media(forced-colors:active){:focus-visible{outline:3px solid CanvasText!important}}
+
+/* piso tipografico: nada funcional abaixo de 12px (avisos de seguranca maiores) */
+body label{font-size:.75rem;letter-spacing:.02em}
+body .eyebrow,body .front-panel-head span,body .front-popup b{color:var(--cyan-ink)}
+body .eyebrow{font-size:.75rem;letter-spacing:.14em}
+body .brand small{font-size:.6875rem}
+body .header-actions{font-size:.75rem}
+body button,body .button{font-size:.8125rem;letter-spacing:.05em}
+body .map-toolbar button,body .package-bar button,body .card-actions button{font-size:.75rem}
+body .kpis span,body .kpis small,body .tv-kpis span{font-size:.75rem}
+body .status-chip{font-size:.75rem;padding:.25rem .5rem}
+body .ldl-state{font-size:.8125rem;padding:.3rem .55rem;margin-top:.4rem}
+body .ldl-options small,body .ldl-warning,body .ldl-decision>p,body .gps-readout,body .message,body .empty,body .fico-credit,body .front-popup p,body .front-card p,body .front-card small,body .page-title p:last-child{font-size:.8125rem;line-height:1.45}
+body .ldl-options b{font-size:.875rem}
+body .risk-legend,body .package-context,body .front-panel-head small{font-size:.75rem!important}
+
+/* contraste */
+body .page-actions #new-front{background:var(--signal);color:var(--night)}
+body .page-actions #new-front:hover{background:#ff9a35;color:var(--night)}
+body .secondary:hover{background:#d3e0e4!important}
+body .header-actions .secondary:hover{background:rgba(255,255,255,.2)!important}
+
+/* profundidade: elevacao em camadas */
+body .card{border-top-width:1px;box-shadow:var(--elev-1)}
+body .map-card,body .front-panel{box-shadow:var(--elev-2)}
+body .login-card{box-shadow:var(--elev-3)}
+body .radar-header{background:linear-gradient(180deg,#0b2e47 0%,var(--night) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 30px -8px rgba(6,28,45,.5)}
+body .kpis article{background:linear-gradient(180deg,#fff,#f6fafa);box-shadow:var(--elev-1);transition:box-shadow .25s var(--ease-out),transform .25s var(--ease-out)}
+@media(hover:hover){body .kpis article:hover{box-shadow:var(--elev-2);transform:translateY(-2px)}}
+body .front-card{box-shadow:var(--elev-1);transition:box-shadow .25s var(--ease-out),transform .25s var(--ease-out),background-color .2s,border-color .2s}
+body .front-card:hover{box-shadow:var(--elev-2)}
+body .front-card:active{transform:scale(.995)}
+body .front-card:focus-visible{box-shadow:var(--ring)!important}
+body .company-chip{transition:transform .25s var(--ease-out)}
+@media(hover:hover){body .front-card:hover .company-chip{transform:scale(1.07)}}
+
+/* botoes com relevo e resposta ao toque */
+body button,body .button{box-shadow:var(--sheen),0 1px 2px rgba(6,28,45,.18);transition:background-color .18s var(--ease-out),color .18s,box-shadow .25s var(--ease-out),transform .18s var(--ease-out)}
+body button:hover,body .button:hover{box-shadow:var(--sheen),0 8px 16px -6px rgba(6,28,45,.38)}
+body button:active,body .button:active{transform:translateY(0) scale(.98);box-shadow:inset 0 2px 5px rgba(6,28,45,.28)}
+body .map-toolbar button,body .package-bar button{box-shadow:none}
+body .map-toolbar button:hover,body .package-bar button:hover{box-shadow:inset 0 0 0 1px rgba(6,28,45,.14)}
+body .dialog-head>button{box-shadow:none}
+
+/* dialogos: decisao tomada em um gesto so, salvar sempre ao alcance */
+body .dialog-inner{--pad:clamp(1.15rem,3vw,1.75rem);padding:var(--pad)}
+body dialog{border-radius:.75rem;box-shadow:var(--elev-3)}
+body .dialog-actions{position:sticky;bottom:0;z-index:4;margin:1rem calc(var(--pad)*-1) calc(var(--pad)*-1);padding:.9rem var(--pad);background:rgba(255,255,255,.94);backdrop-filter:blur(6px);box-shadow:0 -14px 20px -14px rgba(6,28,45,.22)}
+body .checks{gap:.4rem;padding:.6rem}
+body .checks label{min-height:2.75rem;padding:.4rem .65rem;border:1px solid var(--line);border-radius:.25rem;background:#fff;color:var(--ink);font-size:.8125rem;cursor:pointer;transition:background-color .18s,border-color .18s}
+body .checks label:has(input:checked){background:#e5f5f7;border-color:var(--cyan)}
+body .checks input,body .ldl-options input{width:1.25rem;height:1.25rem;accent-color:#0a7080}
+
+/* mapa em tablet: barra de pacotes e ferramentas nao se sobrepoem */
+@media(max-width:64rem){
+  body .package-bar{right:.75rem;max-width:none;overflow-x:auto;scrollbar-width:none}
+  body .map-toolbar{top:3.65rem;right:.75rem;left:.75rem;justify-content:flex-end;overflow-x:auto;scrollbar-width:none}
+  body .package-context{top:6.55rem!important}
+}
+
+/* toque: alvos de 44px em telas de dedo */
+@media(pointer:coarse){
+  body button,body .button,body .map-toolbar button,body .package-bar button,body .card-actions button,body .repeat-head button,body .header-actions .button,body .header-actions button{min-height:2.75rem}
+}
+
+/* motion: um momento autoral (abertura dos dialogos) + feedback; nada de coreografia de carga */
+@media(prefers-reduced-motion:no-preference){
+  body dialog{opacity:0;transform:translateY(1.25rem) scale(.985);transition:opacity .28s var(--ease-out),transform .32s var(--ease-out),overlay .32s allow-discrete,display .32s allow-discrete}
+  body dialog[open]{opacity:1;transform:none}
+  body dialog::backdrop{opacity:0;transition:opacity .3s var(--ease-out),overlay .3s allow-discrete,display .3s allow-discrete}
+  body dialog[open]::backdrop{opacity:1}
+  @starting-style{
+    body dialog[open]{opacity:0;transform:translateY(1.25rem) scale(.985)}
+    body dialog[open]::backdrop{opacity:0}
+  }
+  body .login-card{animation:polish-rise .5s var(--ease-out) both}
+  @keyframes polish-rise{from{opacity:0;transform:translateY(.75rem)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+  body dialog,body dialog::backdrop{transition:none}
+  body .kpis article:hover{transform:none}
+}
+
+/* tipografia: uma familia so (Manrope), titulos em frase normal, sem caixa alta nem tracking apertado */
+body,body input,body select,body textarea,body button,body .button{font-family:'Manrope',system-ui,sans-serif}
+body :is(h1,h2,h3,.front-panel-head strong,.company-chip,.ldl-decision legend,.front-popup h3,.kpis strong,.tv-kpis strong){font-family:'Manrope',system-ui,sans-serif;font-weight:800;text-transform:none;letter-spacing:-.02em}
+body .display{font-family:'Manrope',system-ui,sans-serif;text-transform:none}
+body .brand small{letter-spacing:.14em}
+body .page-title h1{font-size:clamp(2rem,3.6vw,3.25rem);line-height:1.04;font-weight:800}
+body .login-card h1{font-size:clamp(2.4rem,5vw,3.6rem)!important;line-height:1.04!important;max-width:12ch;letter-spacing:-.025em}
+body .tv-hero h1{font-size:clamp(2rem,4.2vw,4rem);line-height:1.05}
+body .dialog-head h2{font-size:clamp(1.4rem,3vw,1.75rem);line-height:1.1}
+body .front-card h3{font-size:1.0625rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+body .front-panel-head strong{font-size:1.25rem;line-height:1.1}
+body .front-popup h3{font-size:1.0625rem}
+body .ldl-decision legend{font-size:.9375rem;font-weight:800;letter-spacing:-.005em}
+body .kpis strong{font-size:clamp(1.75rem,2.6vw,2.25rem);font-weight:800}
+body .company-chip{font-size:.875rem;letter-spacing:0}
+body button,body .button{font-weight:800;letter-spacing:.04em}
+body label,body .status-chip,body .eyebrow{font-weight:700}
+
+/* identidade: marca do Radar (radar + trilhos que convergem + frente de servico em laranja FICO) */
+body .brand{gap:.8rem}
+body .mark{width:2.5rem;height:2.5rem;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+body .mark .sweep{transform-origin:24px 25px}
+body .brand>span{padding-left:.8rem;border-left:1px solid rgba(255,255,255,.16)}
+@media(max-width:43.75rem){body .brand{gap:.6rem}body .brand>span{padding-left:.6rem}body .mark{width:2.25rem;height:2.25rem}}
+@media(prefers-reduced-motion:no-preference){
+  body .mark .sweep{animation:mark-sweep 1.6s var(--ease-out) 1}
+  body .brand:hover .mark .sweep{animation:mark-sweep 2.4s linear infinite}
+  @keyframes mark-sweep{to{transform:rotate(360deg)}}
+}
+/* wordmark: RADAR na tipografia da marca FICO (Montserrat extra-bold) + logo FICO branca, mesma altura de letra */
+-weight:900;-spacing:-.035em;text-transform:none;color:#fff}
+body .fico-logo{height:1.05rem;width:auto;margin-top:.12rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+@media(max-width:43.75rem){body .brand strong{font-size:1.3rem}body .fico-logo{height:.92rem}}
+
+body .brand strong{gap:.6rem}
+body .radar-word{height:1.05rem;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+body .fico-logo{margin-top:0}
+@media(max-width:40rem){body .radar-word,body .fico-logo{height:.92rem}}
+
+/* Azul FICO no lugar do azul-petroleo + nome maior no desktop */
+:root{--cyan:#4f93d6;--cyan-ink:#2a659f;--premium-focus:0 0 0 3px rgba(53,120,188,.3);--ring:0 0 0 2px #fff,0 0 0 5px rgba(53,120,188,.85)}
+body .checks input,body input[type=checkbox],body input[type=radio]{accent-color:#2a659f}
+@media(min-width:40.01rem){body .radar-word,body .fico-logo{height:1.25rem}}
