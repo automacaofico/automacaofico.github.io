@@ -176,3 +176,7 @@ body .ldl-pin:hover,body .ldl-pin.on{background:#9d1d1d;transform:scale(1.12);z-
 body .ldl-item.on{background:#ffe1de;border-color:#d63c32;box-shadow:0 0 0 2px rgba(214,60,50,.35)}
 body .ldl-far .ldl-pin span{display:none}
 body .ldl-far .ldl-pin{padding:.15rem .4rem;font-size:.6875rem}
+
+/* botao de fechar da janela de detalhes do mapa (nao herdar o estilo dos botoes) */
+body .maplibregl-popup-close-button{min-width:2rem!important;min-height:2rem!important;width:2rem;height:2rem;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#4d6270!important;font:400 1.375rem/1 system-ui,sans-serif!important;letter-spacing:0!important;transform:none!important}
+body .maplibregl-popup-close-button:hover{color:#08283d!important;background:rgba(6,28,45,.06)!important}

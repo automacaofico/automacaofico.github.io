@@ -33,6 +33,13 @@ function row({ color, lead, title, line, meta, pill, pillClass = '', cls = '' })
   r.innerHTML = `${lead ? `<span class="ic">${esc(lead)}</span>` : '<span></span>'}<div><b>${esc(title)}</b><p>${esc(line)}</p>${meta ? `<small>${esc(meta)}</small>` : ''}</div>${pill ? `<span class="pill ${pillClass}">${esc(pill)}</span>` : ''}`;
   return r;
 }
+function clickable(r, id, fn) { r.dataset.id = id; r.tabIndex = 0; r.setAttribute('role', 'button'); r.onclick = fn; r.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } }; return r; }
+function line({ color, km, who, pill, pillClass = '', cls = '', title = '' }) {
+  const r = document.createElement('div');
+  r.className = `row line ${cls}`; r.style.setProperty('--c', color); r.title = title;
+  r.innerHTML = `<b>${esc(km)}</b><p>${esc(who)}</p><span class="pill ${pillClass}">${esc(pill)}</span>`;
+  return r;
+}
 function empty(text) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = text; return p; }
 
 function render() {
@@ -53,7 +60,7 @@ function render() {
   // Trechos bloqueados pelo CCO
   $('ldl-list').replaceChildren(...(ls.length ? ls.map((l) => {
     const left = minsLeft(l), late = left < 0, hot = late || left <= SOON_MIN;
-    const r = row({ color: '#ff5a4f', title: kmText(l.km_start, l.km_end), line: `${l.permanent_code} · ${l.company || ''}`, meta: `${l.requester_name || ''} · ${Number(l.workforce_count) || 0} pessoas`, pill: late ? 'vencida' : `até ${when(l.requested_end)}`, pillClass: hot ? 'danger' : '', cls: hot ? 'hot' : '' });
+    const r = line({ color: '#ff5a4f', km: kmText(l.km_start, l.km_end), who: `${l.company || ''} · ${String(l.permanent_code).replace(/^LDL-\d{4}-\d{2}-/, 'LDL ')}`, title: `${l.permanent_code} · ${l.requester_name || ''} · ${Number(l.workforce_count) || 0} pessoas`, pill: late ? 'vencida' : `até ${when(l.requested_end)}`, pillClass: hot ? 'danger' : '', cls: hot ? 'hot' : '' });
     r.dataset.id = l.id; r.tabIndex = 0; r.setAttribute('role', 'button'); r.onclick = () => pickLdl(l); r.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pickLdl(l); } };
     return r;
   }) : [empty('Nenhum trecho bloqueado pelo CCO neste momento.')]));
@@ -61,12 +68,11 @@ function render() {
   // Frentes do periodo
   const sorted = [...f].sort((a, b) => (ORDER[a.effectiveStatus] ?? 9) - (ORDER[b.effectiveStatus] ?? 9) || Date.parse(a.planned_start) - Date.parse(b.planned_start));
   $('fronts-sub').textContent = `${f.length} · hoje e amanhã até 12h`;
-  $('front-list').replaceChildren(...(sorted.length ? sorted.map((x) => row({
+  $('front-list').replaceChildren(...(sorted.length ? sorted.map((x) => clickable(row({
     color: RISK[x.risk_level]?.color || '#4f93d6', lead: x.icon_code, title: x.activity_name,
-    line: `${x.company_name} · ${x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + ')}`,
-    meta: `${when(x.planned_start)} → ${when(x.planned_end)} · ${x.workforce_count} pessoas · risco ${(RISK[x.risk_level]?.label || '').toLowerCase()}`,
+    line: `${x.company_name} · ${x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + ')} · ${when(x.planned_start)} → ${when(x.planned_end)} · ${x.workforce_count} pessoas`,
     pill: STATUS[x.effectiveStatus] || x.effectiveStatus, pillClass: x.effectiveStatus,
-  })) : [empty('Nenhuma frente programada para hoje.')]));
+  }), x.id, () => pickFront(x))) : [empty('Nenhuma frente programada para hoje.')]));
 
   // Atencao: no maximo um alerta por frente/LDL, o mais grave, sempre com a acao.
   const alerts = [];
@@ -103,7 +109,7 @@ function drawMap(f, ls) {
   if (!S.bound) {
     S.bound = true;
     for (const id of ['fronts-lines', 'sala-points']) {
-      m.on('click', id, (e) => { const x = S.fronts.find((y) => y.id === e.features[0].properties.id); if (x) popup(e.lngLat, `<h3>${esc(x.permanent_code)}</h3><p><b>${esc(x.company_name)}</b> · ${esc(x.activity_name)}</p><p>${esc(x.workforce_count)} pessoas · risco ${esc(RISK[x.risk_level]?.label)} · ${esc(STATUS[x.effectiveStatus])}</p><p>${esc(x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + '))}</p>`); });
+      m.on('click', id, (e) => { const x = S.fronts.find((y) => y.id === e.features[0].properties.id); if (x) pickFront(x); });
       m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, () => { m.getCanvas().style.cursor = ''; });
     }
     m.on('click', 'radar-ldls', (e) => { const l = S.ldls.find((y) => y.id === e.features[0].properties.id); if (l) pickLdl(l); });
@@ -116,17 +122,31 @@ function drawMap(f, ls) {
     f.forEach((x) => x.segments.forEach((s) => S.tools.slice(s.kmStart, s.kmEnd).forEach((c) => b.extend(c))));
     ls.forEach((l) => S.tools.slice(Number(l.km_start), Number(l.km_end)).forEach((c) => b.extend(c)));
     if (b.isEmpty()) S.axis.forEach((p) => b.extend(p.coordinate));
-    m.fitBounds(b, { padding: 70, maxZoom: 11, duration: 0 });
+    m.fitBounds(b, { padding: { top: 130, right: 160, bottom: 80, left: 70 }, maxZoom: 11, duration: 0 });
   }
 }
 
+// Clique na frente (lista ou mapa): aproxima o trecho da frente.
+function pickFront(x) {
+  if (!S.map || !S.tools) return;
+  const b = new maplibregl.LngLatBounds();
+  x.segments.forEach((s) => S.tools.slice(s.kmStart, s.kmEnd).forEach((c) => b.extend(c)));
+  if (!b.isEmpty()) S.map.fitBounds(b, { padding: 120, maxZoom: 14, duration: 800 });
+  const s0 = x.segments[0];
+  popup(S.tools.pointAt((s0.kmStart + s0.kmEnd) / 2), `<h3>${esc(x.permanent_code)}</h3><p><b>${esc(x.company_name)}</b> · ${esc(x.activity_name)}</p><p>${esc(x.workforce_count)} pessoas · risco ${esc(RISK[x.risk_level]?.label)} · ${esc(STATUS[x.effectiveStatus])}</p><p>${esc(x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + '))}</p><p>${esc(when(x.planned_start))} → ${esc(when(x.planned_end))}</p>`);
+  document.querySelectorAll('.tv-list .row.on,.ldl-pin.on').forEach((r) => r.classList.remove('on'));
+  document.querySelector(`#front-list .row[data-id="${x.id}"]`)?.classList.add('on');
+  backLater();
+}
+function backLater() { clearTimeout(S.back); S.back = setTimeout(() => { S.fitKey = ''; S.popup?.remove(); document.querySelectorAll('.ldl-pin.on,.tv-list .row.on').forEach((r) => r.classList.remove('on')); drawMap(S.fronts.filter((x) => x.effectiveStatus !== 'cancelled'), S.ldls); }, 60000); }
 // Clique na LDL (lista, etiqueta ou faixa): aproxima o trecho; volta a visao geral depois de 1 min.
 function pickLdl(l) {
   if (!S.map || !S.tools) return;
   zoomLdl(S.map, S.tools, l);
   popup(S.tools.pointAt((Number(l.km_start) + Number(l.km_end)) / 2), `<h3>${esc(l.permanent_code)}</h3><p><b>TRECHO BLOQUEADO PELO CCO</b></p><p>${esc(l.company)} · ${esc(l.requester_name)}</p><p>${esc(kmText(l.km_start, l.km_end))} · até ${esc(when(l.requested_end))} · ${Number(l.workforce_count) || 0} pessoas</p><p>${esc(l.work_description || '')}</p>`);
-  document.querySelectorAll('#ldl-list .row').forEach((r) => r.classList.toggle('on', r.dataset.id === l.id));
-  clearTimeout(S.back); S.back = setTimeout(() => { S.fitKey = ''; S.popup?.remove(); document.querySelectorAll('.ldl-pin.on,#ldl-list .row.on').forEach((x) => x.classList.remove('on')); drawMap(S.fronts.filter((x) => x.effectiveStatus !== 'cancelled'), S.ldls); }, 60000);
+  document.querySelectorAll('.tv-list .row.on').forEach((r) => r.classList.remove('on'));
+  document.querySelector(`#ldl-list .row[data-id="${l.id}"]`)?.classList.add('on');
+  backLater();
 }
 function popup(lngLat, html) { const n = document.createElement('article'); n.className = 'front-popup'; n.innerHTML = html; if (!S.popup) S.popup = new maplibregl.Popup({ offset: 40, maxWidth: '22rem' }); S.popup.setLngLat(lngLat).setDOMContent(n).addTo(S.map); }
 
@@ -170,6 +190,17 @@ document.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => {
   S.map.setLayoutProperty('satellite', 'visibility', sat ? 'visible' : 'none');
   document.querySelectorAll('[data-map]').forEach((x) => x.classList.toggle('secondary', x !== b));
 }));
+// TV: listas que nao cabem passam sozinhas, uma linha a cada 6 s (pausa com o mouse em cima; desligado para quem reduz movimento).
+function autoScroll() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of document.querySelectorAll('.tv-side .tv-list')) {
+    if (el.matches(':hover') || el.scrollHeight - el.clientHeight < 8) continue;
+    const step = (el.querySelector('.row')?.offsetHeight || 60) + 6;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) el.scrollTo({ top: 0, behavior: 'smooth' });
+    else el.scrollBy({ top: step, behavior: 'smooth' });
+  }
+}
+setInterval(autoScroll, 6000);
 document.addEventListener('visibilitychange', keepAwake);
 setInterval(tick, 1000);
 setInterval(load, REFRESH_MS);
