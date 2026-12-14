@@ -168,3 +168,11 @@ body .ldl-item b{font-size:.9375rem;font-weight:800;font-variant-numeric:tabular
 body .ldl-item span{font-size:.8125rem}
 body .ldl-item small{font-size:.75rem;color:var(--muted)}
 @media(max-width:48rem){body .ldl-strip{grid-template-columns:1fr;gap:.6rem}}
+
+/* Etiquetas dos bloqueios do CCO no mapa */
+body .ldl-pin{padding:.2rem .5rem;border:2px solid #fff;border-radius:.4rem;background:#d63c32;color:#fff;font:800 .75rem/1.2 'Manrope',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-transform:none;box-shadow:0 4px 10px -2px rgba(0,0,0,.45);cursor:pointer;transition:transform .18s var(--ease-out),background-color .18s var(--ease-out)}
+body .ldl-pin::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;background:inherit;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translateX(-50%) rotate(45deg)}
+body .ldl-pin:hover,body .ldl-pin.on{background:#9d1d1d;transform:scale(1.12);z-index:3}
+body .ldl-item.on{background:#ffe1de;border-color:#d63c32;box-shadow:0 0 0 2px rgba(214,60,50,.35)}
+body .ldl-far .ldl-pin span{display:none}
+body .ldl-far .ldl-pin{padding:.15rem .4rem;font-size:.6875rem}

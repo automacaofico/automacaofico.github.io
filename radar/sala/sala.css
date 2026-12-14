@@ -1,0 +1,88 @@
+/* Gestao a vista (TV da sala) - tema escuro, leitura a distancia, sem rolagem em telas grandes */
+body{background:#061c2d;color:#e6eff4}
+@media(min-width:75rem){body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.tv{flex:1;min-height:0}}
+
+/* cabecalho: ao vivo, data e hora */
+body .header-actions{display:flex;align-items:center;gap:1.25rem}
+#freshness.live{display:inline-flex;align-items:center;gap:.5rem;font-size:.8125rem;font-weight:800;letter-spacing:.08em;color:#9fe3c3}
+#freshness.live::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:#2fbf7f;box-shadow:0 0 0 3px rgba(47,191,127,.22)}
+#freshness.stale{color:#ff9a90}
+#freshness.stale::before{background:#ff3b30;box-shadow:0 0 0 3px rgba(255,59,48,.25)}
+#today{font-size:.9375rem;font-weight:600;color:#a9c4d6}
+#clock{font-size:1.75rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+.tv{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.9rem;padding:.9rem 1.25rem .5rem}
+
+/* indicadores */
+.tv-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.75rem}
+.tv-kpis article{padding:.8rem 1rem .85rem;background:linear-gradient(180deg,#0e3554,#0a2a44);border:1px solid rgba(255,255,255,.07);border-top:3px solid var(--k,#4f93d6);border-radius:.6rem;box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
+.tv-kpis span{display:block;font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a9c4d6}
+.tv-kpis strong{display:block;margin:.15rem 0 .1rem;font-size:clamp(2.25rem,3.3vw,3.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.tv-kpis small{display:block;font-size:.8125rem;color:#8fb0c4}
+.tv-kpis .k-live{--k:#2fbf7f}.tv-kpis .k-people{--k:#4f93d6}.tv-kpis .k-ldl{--k:#ff5a4f}.tv-kpis .k-risk{--k:#ed7b28}.tv-kpis .k-over{--k:#d63c32}
+.tv-kpis .k-ldl strong,.tv-kpis .k-over strong{color:#ffb3ab}
+.tv-kpis .k-risk strong{color:#ffc58f}
+.tv-kpis article.calm{--k:#2a4d66}
+.tv-kpis article.calm strong{color:#cfe0ea}
+
+/* area principal */
+.tv-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(24rem,1fr);gap:.9rem;min-height:0}
+.tv-card{display:flex;flex-direction:column;min-height:0;background:#0a2a44;border:1px solid rgba(255,255,255,.07);border-radius:.75rem;box-shadow:0 14px 34px -16px rgba(0,0,0,.65)}
+.tv-card>header{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.85rem 1rem .55rem}
+.tv-card h2{margin:0;font-size:1.25rem;font-weight:800;letter-spacing:-.01em;color:#fff}
+.tv-card header small{font-size:.8125rem;color:#8fb0c4}
+.tv-card .count{min-width:1.75rem;padding:.1rem .5rem;border-radius:999px;background:#ff3b30;color:#fff;font-size:.875rem;font-weight:800;text-align:center}
+.tag{font-size:.75rem;font-weight:800;letter-spacing:.14em;color:#ff8a80}
+
+.tv-map{position:relative;overflow:hidden;min-height:24rem}
+.tv-map #map{position:absolute;inset:0}
+.tv-map .map-toolbar{position:absolute;top:.75rem;right:.75rem;z-index:2;display:flex;gap:.35rem}
+.tv-legend{position:absolute;left:.75rem;bottom:.75rem;z-index:2;display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding:.5rem .8rem;background:rgba(6,28,45,.88);border-radius:.5rem;font-size:.8125rem;font-weight:700;color:#e6eff4}
+.tv-legend i{display:inline-block;width:1rem;height:.35rem;margin-right:.4rem;border-radius:2px;vertical-align:middle;background:var(--c)}
+.tv-legend .ldl i{height:.55rem;opacity:.75}
+
+.tv-side{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.85fr);gap:.9rem;min-height:0}
+.tv-list{display:grid;align-content:start;gap:.5rem;padding:0 .75rem .75rem;overflow:auto;scrollbar-width:thin;scrollbar-color:#2a4d66 transparent}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:.6rem .75rem;border-radius:.5rem;background:#0f3352;border-left:4px solid var(--c,#4f93d6)}
+.row>span:first-child:empty{display:none}
+.row:has(>span:first-child:empty){grid-template-columns:minmax(0,1fr) auto}
+.row b{display:block;font-size:1rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row p{margin:.1rem 0 0;font-size:.875rem;line-height:1.35;color:#c5d8e4}
+.row small{display:block;margin-top:.1rem;font-size:.8125rem;color:#8fb0c4}
+.row.hot{background:#3a1a24}
+.ic{display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:.5rem;background:#163f60;color:#fff;font-size:.8125rem;font-weight:800}
+.pill{padding:.25rem .55rem;border-radius:999px;background:rgba(255,255,255,.08);color:#d7e6ef;font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.pill.active{background:rgba(47,191,127,.18);color:#8ff0c2}
+.pill.scheduled{background:rgba(79,147,214,.2);color:#a9cdf2}
+.pill.stopped,.pill.awaiting_definition,.pill.danger{background:rgba(255,59,48,.2);color:#ffb3ab}
+.pill.paused,.pill.not_located{background:rgba(237,123,40,.2);color:#ffc58f}
+.tv-side .empty{margin:0;padding:.5rem .25rem;font-size:.9375rem;color:#8fb0c4}
+
+.tv-foot{display:flex;justify-content:space-between;gap:1rem;padding:.1rem .25rem;font-size:.75rem;color:#7e9db1}
+.tv-foot b{font-weight:700}
+
+/* telas menores (notebook, tablet, celular): rola normalmente */
+@media(max-width:74.99rem){
+  .tv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tv-main{grid-template-columns:1fr}
+  .tv-map{height:60vh}
+  .tv-side{grid-template-rows:none}
+  .tv-list{max-height:26rem}
+}
+@media(max-width:40rem){
+  .tv{padding:.75rem}
+  .tv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .header-actions #today{display:none}
+  body .brand small{display:none}
+  #freshness.live{font-size:0;gap:0}
+  #clock{font-size:1.375rem}
+  .tv-legend{bottom:2.4rem;gap:.25rem .7rem;font-size:.6875rem}
+}
+
+#ldl-list .row{cursor:pointer}
+#ldl-list .row:hover,#ldl-list .row.on{background:#4a1d28;box-shadow:inset 0 0 0 1px rgba(255,90,79,.5)}
+
+/* janela de detalhes no mapa: texto escuro sobre fundo branco */
+.tv .maplibregl-popup-content{color:#08283d;font-size:.9375rem;line-height:1.4;padding:.75rem .9rem}
+.tv .maplibregl-popup-content h3{margin:0 0 .25rem;font-size:1.0625rem;font-weight:800;color:#08283d}
+.tv .maplibregl-popup-content p{margin:.15rem 0;color:#2c4556}

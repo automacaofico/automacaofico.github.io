@@ -1,3 +1,178 @@
-import{API,AXIS_URL,RISK,STATUS,$,formatKm,fmtDate,api,mapStyle,axisTools,addRadarLayers,fitFront}from'../shared.js?v=20260813-4';document.head.insertAdjacentHTML('beforeend','<style>body{background:var(--night);color:#fff}.tv-shell{padding:14px}.tv-hero{display:flex;justify-content:space-between;align-items:end;margin-bottom:10px}.tv-hero h1{font-size:clamp(42px,5vw,78px);line-height:.78;margin:4px 0}.tv-kpis{display:flex;gap:6px}.tv-kpis article{min-width:115px;padding:11px;background:#0d3c5d;border-top:3px solid var(--cyan)}.tv-kpis strong,.tv-kpis span{display:block}.tv-kpis strong{font:900 35px "Barlow Condensed"}.tv-kpis span{font-size:8px;color:#aed6dc}.tv-kpis .risk{border-color:var(--orange)}.tv-kpis .alert{border-color:var(--red)}.tv-grid{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(300px,.65fr);gap:9px}.map-frame{height:calc(100vh - 225px);min-height:540px}.tv-side{display:grid;gap:9px}.tv-side .card{padding:14px;background:#0a2b42;color:#fff;border-color:#174762}.tv-side h2{font-size:27px;margin:2px 0 10px}.company-row{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #22516b}.company-row b{font:800 17px "Barlow Condensed"}.alert-row{padding:9px;border-left:4px solid var(--orange);background:#123a50;margin:6px 0}.alert-row.danger{border-color:var(--red)}.alert-row strong,.alert-row small{display:block}.alert-row strong{font-size:9px}.alert-row small{font-size:8px;color:#a9c5d0;margin-top:3px}footer{display:flex;justify-content:space-between;padding:9px;color:#85aab8;font-size:8px}@media(max-width:1000px){.tv-hero{display:block}.tv-kpis{overflow:auto}.tv-grid{grid-template-columns:1fr}.tv-side{grid-template-columns:1fr 1fr}.map-frame{height:65vh}}@media(max-width:650px){.tv-kpis article{min-width:95px}.tv-side{grid-template-columns:1fr}}</style>');let state={fronts:[],ldls:[],axis:[],map:null,tools:null,popup:null};function show(f,lngLat){const n=document.createElement('article');n.className='front-popup';n.innerHTML=`<h3>${esc(f.permanent_code)}</h3><p><b>${esc(f.company_name)}</b> · ${esc(f.activity_name)}</p><p>${esc(f.manager_name)} · ${esc(f.workforce_count)} pessoas</p><p>Risco ${RISK[f.risk_level].label} · ${STATUS[f.effectiveStatus]}</p><p>${f.segments.map(s=>`KM ${formatKm(s.kmStart)}–${formatKm(s.kmEnd)}`).join(' + ')}</p>`;if(!state.popup)state.popup=new maplibregl.Popup({offset:12});state.popup.setLngLat(lngLat).setDOMContent(n).addTo(state.map);}function render(){const f=state.fronts;$('fronts').textContent=f.length;$('people').textContent=f.reduce((n,x)=>n+Number(x.workforce_count),0).toLocaleString('pt-BR');$('equipment').textContent=f.reduce((n,x)=>n+x.equipment.reduce((a,b)=>a+b.quantity,0),0);$('risk').textContent=f.filter(x=>['high','critical'].includes(x.risk_level)).length;$('overdue').textContent=f.filter(x=>x.effectiveStatus==='awaiting_definition').length;const companies={};f.forEach(x=>{const c=companies[x.company_id]||{name:x.company_name,icon:x.icon_code,fronts:0,people:0};c.fronts++;c.people+=Number(x.workforce_count);companies[x.company_id]=c;});$('companies').replaceChildren(...Object.values(companies).sort((a,b)=>b.people-a.people).map(c=>{const r=document.createElement('div');r.className='company-row';r.innerHTML='<span class="company-chip"></span><div><b></b><small></small></div><strong></strong>';r.querySelector('.company-chip').textContent=c.icon;r.querySelector('b').textContent=c.name;r.querySelector('small').textContent=`${c.fronts} frentes`;r.querySelector('strong').textContent=`${c.people} pessoas`;return r;}));const alerts=[];f.filter(x=>x.effectiveStatus==='active'&&Date.now()>Date.parse(x.planned_start)+2*3600000&&!x.verified).forEach(x=>alerts.push({danger:false,title:`${x.permanent_code} · SEM VERIFICAÇÃO`,text:`Programada há mais de 2 horas · ${x.company_name}`}));f.filter(x=>x.effectiveStatus==='awaiting_definition').forEach(x=>alerts.push({danger:true,title:`${x.permanent_code} · PRAZO VENCIDO`,text:`${x.company_name} deve encerrar ou prorrogar.`}));f.filter(x=>['high','critical'].includes(x.risk_level)).forEach(x=>alerts.push({danger:x.risk_level==='critical',title:`${x.company_name} · RISCO ${RISK[x.risk_level].label.toUpperCase()}`,text:`${x.activity_name} · ${x.segments.map(s=>`KM ${formatKm(s.kmStart)}`).join(', ')}`}));$('alerts').replaceChildren(...alerts.slice(0,8).map(a=>{const r=document.createElement('div');r.className=`alert-row ${a.danger?'danger':''}`;r.innerHTML='<strong></strong><small></small>';r.querySelector('strong').textContent=a.title;r.querySelector('small').textContent=a.text;return r;}));if(!alerts.length)$('alerts').innerHTML='<div class="empty">Nenhum alerta no momento.</div>';if(state.map?.loaded()){state.tools=addRadarLayers(state.map,state.axis,state.fronts,state.ldls);if(!state.map._bound){state.map._bound=true;state.map.on('click','fronts-lines',e=>{const f=state.fronts.find(x=>x.id===e.features[0].properties.id);if(f)show(f,e.lngLat);});}}$('freshness').textContent=`ATUALIZADO ${new Date().toLocaleTimeString('pt-BR')}`;}
-async function load(){const d=new Date().toISOString().slice(0,10),from=new Date(`${d}T00:00:00`).toISOString(),to=new Date(`${d}T23:59:59`).toISOString();try{const[data,ops]=await Promise.all([api(`/api/v1/radar/public/state?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),fetch(`${API}/api/v1/cco/public/operations`).then(r=>r.ok?r.json():{ldls:[]})]);state.fronts=data.fronts||[];state.ldls=ops.ldls||[];render();}catch(e){$('freshness').textContent='ATUALIZAÇÃO INTERROMPIDA';}}async function init(){state.axis=(await fetch(AXIS_URL).then(r=>r.json())).points;state.tools=axisTools(state.axis);state.map=new maplibregl.Map({container:'map',style:mapStyle(),center:state.tools.pointAt(120000),zoom:7});state.map.addControl(new maplibregl.NavigationControl(),'bottom-right');state.map.on('load',()=>{addRadarLayers(state.map,state.axis,[],[]);load();});}document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{const sat=b.dataset.map==='satellite';state.map.setLayoutProperty('osm','visibility',sat?'none':'visible');state.map.setLayoutProperty('satellite','visibility',sat?'visible':'none');});setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('pt-BR'),1000);setInterval(load,30000);init();
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+import { API, AXIS_URL, RISK, STATUS, $, formatKm, api, mapStyle, axisTools, addRadarLayers, showLdlsOnMap, zoomLdl } from '../shared.js?v=20261214-2';
+
+// Gestao a vista (TV da sala): sem login, so dados publicos do Radar e do CCO.
+const S = { fronts: [], ldls: [], axis: [], map: null, tools: null, popup: null, lastOk: 0, fitKey: '', bound: false };
+const REFRESH_MS = 30000, STALE_S = 90, SOON_MIN = 30;
+const ORDER = { active: 0, stopped: 1, awaiting_definition: 2, paused: 3, not_located: 4, scheduled: 5, closed: 6 };
+
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const hm = (v) => new Date(v).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function when(v) {
+  const d = new Date(v), t = new Date(), tm = new Date(t); tm.setDate(t.getDate() + 1);
+  if (d.toDateString() === t.toDateString()) return hm(v);
+  if (d.toDateString() === tm.toDateString()) return `amanhã ${hm(v)}`;
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hm(v)}`;
+}
+// Janela: do inicio de hoje (horario local) ate amanha 12h, para a sala ver tambem quem entra cedo.
+function range() { const s = new Date(); s.setHours(0, 0, 0, 0); const e = new Date(s); e.setDate(e.getDate() + 1); e.setHours(12, 0, 0, 0); return [s.toISOString(), e.toISOString()]; }
+const kmText = (a, b) => `KM ${formatKm(a)} – ${formatKm(b)}`;
+const minsLeft = (l) => (Date.parse(l.requested_end) - Date.now()) / 60000;
+const overlaps = (l, f) => f.segments.some((s) => Number(l.km_start) <= s.kmEnd && Number(l.km_end) >= s.kmStart);
+function blockedKm(ls) {
+  const iv = ls.map((l) => [Math.min(+l.km_start, +l.km_end), Math.max(+l.km_start, +l.km_end)]).sort((a, b) => a[0] - b[0]);
+  let total = 0, cur = null;
+  for (const [a, b] of iv) { if (!cur || a > cur[1]) { if (cur) total += cur[1] - cur[0]; cur = [a, b]; } else cur[1] = Math.max(cur[1], b); }
+  if (cur) total += cur[1] - cur[0];
+  return total / 1000;
+}
+function kpi(id, value, zeroCalm) { const el = $(id); el.textContent = value; el.closest('article').classList.toggle('calm', zeroCalm && !Number(String(value).replace(',', '.'))); }
+
+function row({ color, lead, title, line, meta, pill, pillClass = '', cls = '' }) {
+  const r = document.createElement('div');
+  r.className = `row ${cls}`; r.style.setProperty('--c', color);
+  r.innerHTML = `${lead ? `<span class="ic">${esc(lead)}</span>` : '<span></span>'}<div><b>${esc(title)}</b><p>${esc(line)}</p>${meta ? `<small>${esc(meta)}</small>` : ''}</div>${pill ? `<span class="pill ${pillClass}">${esc(pill)}</span>` : ''}`;
+  return r;
+}
+function empty(text) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = text; return p; }
+
+function render() {
+  const f = S.fronts.filter((x) => x.effectiveStatus !== 'cancelled');
+  const active = f.filter((x) => x.effectiveStatus === 'active');
+  const ls = [...S.ldls].sort((a, b) => Number(a.km_start) - Number(b.km_start));
+  const soon = ls.filter((l) => minsLeft(l) <= SOON_MIN);
+
+  kpi('k-active', active.length, false);
+  $('k-active-sub').textContent = `de ${f.length} frentes no período`;
+  kpi('k-people', active.reduce((n, x) => n + Number(x.workforce_count || 0), 0).toLocaleString('pt-BR'), false);
+  kpi('k-ldl', ls.length, true);
+  $('k-ldl-sub').textContent = soon.length ? `${soon.length} encerrando em até ${SOON_MIN} min` : 'nenhuma encerrando agora';
+  kpi('k-km', blockedKm(ls).toLocaleString('pt-BR', { maximumFractionDigits: 1 }), true);
+  kpi('k-risk', f.filter((x) => ['high', 'critical'].includes(x.risk_level)).length, true);
+  kpi('k-over', f.filter((x) => x.effectiveStatus === 'awaiting_definition').length, true);
+
+  // Trechos bloqueados pelo CCO
+  $('ldl-list').replaceChildren(...(ls.length ? ls.map((l) => {
+    const left = minsLeft(l), late = left < 0, hot = late || left <= SOON_MIN;
+    const r = row({ color: '#ff5a4f', title: kmText(l.km_start, l.km_end), line: `${l.permanent_code} · ${l.company || ''}`, meta: `${l.requester_name || ''} · ${Number(l.workforce_count) || 0} pessoas`, pill: late ? 'vencida' : `até ${when(l.requested_end)}`, pillClass: hot ? 'danger' : '', cls: hot ? 'hot' : '' });
+    r.dataset.id = l.id; r.tabIndex = 0; r.setAttribute('role', 'button'); r.onclick = () => pickLdl(l); r.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pickLdl(l); } };
+    return r;
+  }) : [empty('Nenhum trecho bloqueado pelo CCO neste momento.')]));
+
+  // Frentes do periodo
+  const sorted = [...f].sort((a, b) => (ORDER[a.effectiveStatus] ?? 9) - (ORDER[b.effectiveStatus] ?? 9) || Date.parse(a.planned_start) - Date.parse(b.planned_start));
+  $('fronts-sub').textContent = `${f.length} · hoje e amanhã até 12h`;
+  $('front-list').replaceChildren(...(sorted.length ? sorted.map((x) => row({
+    color: RISK[x.risk_level]?.color || '#4f93d6', lead: x.icon_code, title: x.activity_name,
+    line: `${x.company_name} · ${x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + ')}`,
+    meta: `${when(x.planned_start)} → ${when(x.planned_end)} · ${x.workforce_count} pessoas · risco ${(RISK[x.risk_level]?.label || '').toLowerCase()}`,
+    pill: STATUS[x.effectiveStatus] || x.effectiveStatus, pillClass: x.effectiveStatus,
+  })) : [empty('Nenhuma frente programada para hoje.')]));
+
+  // Atencao: no maximo um alerta por frente/LDL, o mais grave, sempre com a acao.
+  const alerts = [];
+  for (const x of f) {
+    const where = `${x.company_name} · ${x.activity_name}`;
+    if (x.effectiveStatus === 'awaiting_definition') alerts.push({ p: 0, title: 'Prazo vencido', text: `${where} — encerrar ou prorrogar no Radar.` });
+    else if (x.effectiveStatus === 'stopped') alerts.push({ p: 1, title: 'Paralisada pela FICO', text: `${where} — aguardar liberação da fiscalização.` });
+    else if (x.effectiveStatus === 'active' && x.ldl_requirement === 'required' && !ls.some((l) => overlaps(l, x))) alerts.push({ p: 1, title: 'Em campo sem LDL no trecho', text: `${where} · ${x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + ')} — solicitar LDL ao CCO.` });
+    else if (x.effectiveStatus === 'active' && ['high', 'critical'].includes(x.risk_level)) alerts.push({ p: x.risk_level === 'critical' ? 1 : 3, title: `Risco ${RISK[x.risk_level].label.toLowerCase()} em andamento`, text: `${where} — acompanhamento do técnico de segurança.` });
+  }
+  for (const l of ls) {
+    const left = minsLeft(l);
+    if (left < 0) alerts.push({ p: 0, title: `${l.permanent_code} vencida`, text: `${l.company || ''} · ${kmText(l.km_start, l.km_end)} — confirmar devolução com o CCO.` });
+    else if (left <= SOON_MIN) alerts.push({ p: 2, title: `${l.permanent_code} termina às ${hm(l.requested_end)}`, text: `${l.company || ''} · ${kmText(l.km_start, l.km_end)} — preparar devolução do trecho.` });
+  }
+  alerts.sort((a, b) => a.p - b.p);
+  $('alerts-count').textContent = alerts.length;
+  $('alerts-count').hidden = !alerts.length;
+  $('alerts').replaceChildren(...(alerts.length ? alerts.slice(0, 6).map((a) => row({ color: a.p <= 1 ? '#ff5a4f' : '#ed7b28', title: a.title, line: a.text, cls: a.p <= 1 ? 'hot' : '' })) : [empty('Sem pendências no momento.')]));
+
+  drawMap(f, ls);
+  S.lastOk = Date.now();
+  tick();
+}
+
+function drawMap(f, ls) {
+  const m = S.map; if (!S.ready) return;
+  S.tools = addRadarLayers(m, S.axis, f, ls);
+  showLdlsOnMap(m, S.tools, ls, pickLdl);
+  // Ponto em cada frente: frentes curtas (ou KM 0+000) continuam visiveis com a linha inteira na tela.
+  const pts = { type: 'FeatureCollection', features: f.flatMap((x) => x.segments.map((s) => ({ type: 'Feature', properties: { id: x.id, color: RISK[x.risk_level]?.color || '#4f93d6' }, geometry: { type: 'Point', coordinates: S.tools.pointAt((s.kmStart + s.kmEnd) / 2) } }))) };
+  if (m.getSource('sala-points')) m.getSource('sala-points').setData(pts);
+  else { m.addSource('sala-points', { type: 'geojson', data: pts }); m.addLayer({ id: 'sala-points', type: 'circle', source: 'sala-points', paint: { 'circle-radius': 8, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } }); }
+  if (!S.bound) {
+    S.bound = true;
+    for (const id of ['fronts-lines', 'sala-points']) {
+      m.on('click', id, (e) => { const x = S.fronts.find((y) => y.id === e.features[0].properties.id); if (x) popup(e.lngLat, `<h3>${esc(x.permanent_code)}</h3><p><b>${esc(x.company_name)}</b> · ${esc(x.activity_name)}</p><p>${esc(x.workforce_count)} pessoas · risco ${esc(RISK[x.risk_level]?.label)} · ${esc(STATUS[x.effectiveStatus])}</p><p>${esc(x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + '))}</p>`); });
+      m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, () => { m.getCanvas().style.cursor = ''; });
+    }
+    m.on('click', 'radar-ldls', (e) => { const l = S.ldls.find((y) => y.id === e.features[0].properties.id); if (l) pickLdl(l); });
+  }
+  // Reenquadra so quando muda o conjunto de frentes/LDLs, para a TV nao ficar pulando.
+  const key = f.map((x) => x.id).concat(ls.map((l) => l.id)).sort().join();
+  if (key !== S.fitKey) {
+    S.fitKey = key;
+    const b = new maplibregl.LngLatBounds();
+    f.forEach((x) => x.segments.forEach((s) => S.tools.slice(s.kmStart, s.kmEnd).forEach((c) => b.extend(c))));
+    ls.forEach((l) => S.tools.slice(Number(l.km_start), Number(l.km_end)).forEach((c) => b.extend(c)));
+    if (b.isEmpty()) S.axis.forEach((p) => b.extend(p.coordinate));
+    m.fitBounds(b, { padding: 70, maxZoom: 11, duration: 0 });
+  }
+}
+
+// Clique na LDL (lista, etiqueta ou faixa): aproxima o trecho; volta a visao geral depois de 1 min.
+function pickLdl(l) {
+  if (!S.map || !S.tools) return;
+  zoomLdl(S.map, S.tools, l);
+  popup(S.tools.pointAt((Number(l.km_start) + Number(l.km_end)) / 2), `<h3>${esc(l.permanent_code)}</h3><p><b>TRECHO BLOQUEADO PELO CCO</b></p><p>${esc(l.company)} · ${esc(l.requester_name)}</p><p>${esc(kmText(l.km_start, l.km_end))} · até ${esc(when(l.requested_end))} · ${Number(l.workforce_count) || 0} pessoas</p><p>${esc(l.work_description || '')}</p>`);
+  document.querySelectorAll('#ldl-list .row').forEach((r) => r.classList.toggle('on', r.dataset.id === l.id));
+  clearTimeout(S.back); S.back = setTimeout(() => { S.fitKey = ''; S.popup?.remove(); document.querySelectorAll('.ldl-pin.on,#ldl-list .row.on').forEach((x) => x.classList.remove('on')); drawMap(S.fronts.filter((x) => x.effectiveStatus !== 'cancelled'), S.ldls); }, 60000);
+}
+function popup(lngLat, html) { const n = document.createElement('article'); n.className = 'front-popup'; n.innerHTML = html; if (!S.popup) S.popup = new maplibregl.Popup({ offset: 40, maxWidth: '22rem' }); S.popup.setLngLat(lngLat).setDOMContent(n).addTo(S.map); }
+
+function tick() {
+  const now = new Date();
+  $('clock').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dl = now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }); $('today').textContent = dl.charAt(0).toUpperCase() + dl.slice(1);
+  const el = $('freshness'), age = (Date.now() - S.lastOk) / 1000;
+  if (!S.lastOk) { el.textContent = 'CONECTANDO'; el.className = 'live'; return; }
+  const stale = age > STALE_S;
+  el.className = stale ? 'live stale' : 'live';
+  el.textContent = stale ? `SEM ATUALIZAÇÃO HÁ ${Math.max(1, Math.round(age / 60))} MIN` : `AO VIVO · ${new Date(S.lastOk).toLocaleTimeString('pt-BR')}`;
+}
+
+async function load() {
+  const [from, to] = range();
+  try {
+    const [data, ops] = await Promise.all([
+      api(`/api/v1/radar/public/state?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+      fetch(`${API}/api/v1/cco/public/operations`).then((r) => (r.ok ? r.json() : Promise.reject(new Error('CCO')))),
+    ]);
+    S.fronts = data.fronts || []; S.ldls = ops.ldls || [];
+    render();
+  } catch { tick(); }
+}
+
+async function keepAwake() { try { if (document.visibilityState === 'visible' && 'wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch { /* TV sem suporte: ignora */ } }
+
+async function init() {
+  S.axis = (await fetch(AXIS_URL).then((r) => r.json())).points;
+  S.tools = axisTools(S.axis);
+  S.map = new maplibregl.Map({ container: 'map', style: mapStyle(), center: S.tools.pointAt(120000), zoom: 7 });
+  S.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  new ResizeObserver(() => S.map.resize()).observe(document.getElementById('map'));
+  S.map.on('load', () => { S.ready = true; addRadarLayers(S.map, S.axis, [], []); load(); });
+}
+
+document.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => {
+  const sat = b.dataset.map === 'satellite';
+  S.map.setLayoutProperty('osm', 'visibility', sat ? 'none' : 'visible');
+  S.map.setLayoutProperty('satellite', 'visibility', sat ? 'visible' : 'none');
+  document.querySelectorAll('[data-map]').forEach((x) => x.classList.toggle('secondary', x !== b));
+}));
+document.addEventListener('visibilitychange', keepAwake);
+setInterval(tick, 1000);
+setInterval(load, REFRESH_MS);
+keepAwake();
+tick();
+init();
