@@ -152,3 +152,19 @@ body .fico-logo{margin-top:0}
 :root{--cyan:#4f93d6;--cyan-ink:#2a659f;--premium-focus:0 0 0 3px rgba(53,120,188,.3);--ring:0 0 0 2px #fff,0 0 0 5px rgba(53,120,188,.85)}
 body .checks input,body input[type=checkbox],body input[type=radio]{accent-color:#2a659f}
 @media(min-width:40.01rem){body .radar-word,body .fico-logo{height:1.25rem}}
+
+/* Faixa de trechos bloqueados pelo CCO (LDLs ativas) */
+body .ldl-strip{display:grid;grid-template-columns:minmax(11rem,auto) minmax(0,1fr);gap:1.25rem;align-items:center;padding:.9rem 1.1rem;margin:0 0 1rem;border-top:3px solid #d63c32}
+body .ldl-strip-head{display:grid;gap:.2rem}
+body .ldl-strip-head span{font-size:.75rem;font-weight:800;letter-spacing:.14em;color:#b3261e}
+body .ldl-strip-head strong{display:flex;align-items:center;gap:.5rem;font-size:1.125rem;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+body .ldl-strip-head strong b{min-width:1.6rem;padding:.1rem .45rem;border-radius:999px;background:#d63c32;color:#fff;font-size:.8125rem;text-align:center}
+body .ldl-strip-head small{font-size:.75rem;color:var(--muted)}
+body .ldl-list{display:flex;gap:.6rem;overflow-x:auto;padding:.15rem .1rem .35rem;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+body .ldl-list .empty{margin:0;color:var(--muted)}
+body .ldl-item{flex:none;display:grid;gap:.15rem;justify-items:start;min-width:13.5rem;padding:.6rem .85rem;text-align:left;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);background:#fff5f4;border:1px solid #f1c6c2;border-left:4px solid #d63c32;border-radius:.5rem;box-shadow:none;scroll-snap-align:start}
+body .ldl-item:hover{background:#ffe9e7;box-shadow:0 6px 14px -8px rgba(214,60,50,.45)}
+body .ldl-item b{font-size:.9375rem;font-weight:800;font-variant-numeric:tabular-nums}
+body .ldl-item span{font-size:.8125rem}
+body .ldl-item small{font-size:.75rem;color:var(--muted)}
+@media(max-width:48rem){body .ldl-strip{grid-template-columns:1fr;gap:.6rem}}
