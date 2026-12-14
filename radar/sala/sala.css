@@ -1,6 +1,6 @@
 /* Gestao a vista (TV da sala) - tema escuro, leitura a distancia, sem rolagem em telas grandes */
 body{background:#061c2d;color:#e6eff4}
-@media(min-width:75rem){body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.tv{flex:1;min-height:0}}
+@media(min-width:75rem) and (min-height:40rem){body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.tv{flex:1;min-height:0}}
 
 /* cabecalho: ao vivo, data e hora */
 body .header-actions{display:flex;align-items:center;gap:1.25rem}
@@ -17,7 +17,7 @@ body .header-actions{display:flex;align-items:center;gap:1.25rem}
 .tv-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.75rem}
 .tv-kpis article{padding:.8rem 1rem .85rem;background:linear-gradient(180deg,#0e3554,#0a2a44);border:1px solid rgba(255,255,255,.07);border-top:3px solid var(--k,#4f93d6);border-radius:.6rem;box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
 .tv-kpis span{display:block;font-size:.8125rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a9c4d6}
-.tv-kpis strong{display:block;margin:.15rem 0 .1rem;font-size:clamp(2.25rem,3.3vw,3.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.tv-kpis strong{display:block;margin:.15rem 0 .1rem;font-size:clamp(2rem,min(3.3vw,6vh),3.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
 .tv-kpis small{display:block;font-size:.8125rem;color:#8fb0c4}
 .tv-kpis .k-live{--k:#2fbf7f}.tv-kpis .k-people{--k:#4f93d6}.tv-kpis .k-ldl{--k:#ff5a4f}.tv-kpis .k-risk{--k:#ed7b28}.tv-kpis .k-over{--k:#d63c32}
 .tv-kpis .k-ldl strong,.tv-kpis .k-over strong{color:#ffb3ab}
@@ -105,3 +105,20 @@ body .header-actions{display:flex;align-items:center;gap:1.25rem}
 .alert-grid .empty{grid-column:1/-1}
 @media(max-width:74.99rem){.tv-left{grid-template-rows:auto auto}.alert-grid{grid-template-columns:1fr 1fr}.tv-side .tv-card:first-child .tv-list{max-height:none}}
 @media(max-width:40rem){.alert-grid{grid-template-columns:1fr}.row.line{grid-template-columns:minmax(0,1fr) auto}.row.line p{grid-column:1;grid-row:2}.row.line .pill{grid-column:2;grid-row:1/3}}
+
+/* paginas no lugar de rolagem: nada cortado */
+.tv-list{overflow:hidden}
+.tv-card>header{justify-content:flex-start}
+.tv-card>header h2{margin-right:auto}
+.pager{font-size:.75rem;font-weight:800;letter-spacing:.06em;color:#8fb0c4;font-variant-numeric:tabular-nums;padding:.1rem .45rem;border-radius:999px;background:rgba(255,255,255,.07)}
+.pager:empty{display:none}
+@media(max-height:62rem){.tv{gap:.7rem;padding:.7rem 1.1rem .35rem}.tv-kpis article{padding:.55rem .9rem .6rem}.tv-kpis small{font-size:.75rem}.tv-main,.tv-left,.tv-side{gap:.7rem}.tv-card>header{padding:.6rem 1rem .4rem}}
+@media(max-width:74.99rem){.tv-list{overflow:visible;max-height:none}}
+
+/* sem reticencias: o texto quebra linha em vez de ser encurtado */
+.row b{white-space:normal;overflow:visible;text-overflow:clip}
+#front-list .row p,.alert-grid .row p{display:block;-webkit-line-clamp:unset;overflow:visible}
+.row.line p{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* tela grande: o mapa encolhe para caber a faixa Atencao inteira */
+@media(min-width:75rem) and (min-height:40rem){.tv-map{min-height:12rem}.tv-left{grid-template-rows:minmax(12rem,1fr) auto}}

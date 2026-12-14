@@ -91,8 +91,9 @@ function render() {
   alerts.sort((a, b) => a.p - b.p);
   $('alerts-count').textContent = alerts.length;
   $('alerts-count').hidden = !alerts.length;
-  $('alerts').replaceChildren(...(alerts.length ? alerts.slice(0, 6).map((a) => row({ color: a.p <= 1 ? '#ff5a4f' : '#ed7b28', title: a.title, line: a.text, cls: a.p <= 1 ? 'hot' : '' })) : [empty('Sem pendências no momento.')]));
+  $('alerts').replaceChildren(...(alerts.length ? alerts.map((a) => row({ color: a.p <= 1 ? '#ff5a4f' : '#ed7b28', title: a.title, line: a.text, cls: a.p <= 1 ? 'hot' : '' })) : [empty('Sem pendências no momento.')]));
 
+  pageAll(false);
   drawMap(f, ls);
   S.lastOk = Date.now();
   tick();
@@ -190,17 +191,34 @@ document.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => {
   S.map.setLayoutProperty('satellite', 'visibility', sat ? 'visible' : 'none');
   document.querySelectorAll('[data-map]').forEach((x) => x.classList.toggle('secondary', x !== b));
 }));
-// TV: listas que nao cabem passam sozinhas, uma linha a cada 6 s (pausa com o mouse em cima; desligado para quem reduz movimento).
-function autoScroll() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (const el of document.querySelectorAll('.tv-side .tv-list')) {
-    if (el.matches(':hover') || el.scrollHeight - el.clientHeight < 8) continue;
-    const step = (el.querySelector('.row')?.offsetHeight || 60) + 6;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) el.scrollTo({ top: 0, behavior: 'smooth' });
-    else el.scrollBy({ top: step, behavior: 'smooth' });
+// Paginas: cada lista mostra so as linhas que cabem inteiras e troca de pagina a cada 8 s (nada fica cortado).
+function pageList(el, fixed) {
+  const rows = [...el.querySelectorAll(':scope > .row')];
+  const ind = el.closest('.tv-card')?.querySelector('.pager');
+  if (!rows.length) { if (ind) ind.textContent = ''; return; }
+  rows.forEach((r) => { r.hidden = false; });
+  let per = fixed;
+  if (!per) {
+    const cs = getComputedStyle(el), gap = parseFloat(cs.rowGap) || 0, avail = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    let used = 0; per = 0;
+    for (const r of rows) { const hgt = r.offsetHeight + (per ? gap : 0); if (used + hgt > avail + 1) break; used += hgt; per++; }
+    per = Math.max(1, per);
+  }
+  const pages = Math.ceil(rows.length / per);
+  el._page = (el._page || 0) % pages;
+  rows.forEach((r, i) => { r.hidden = Math.floor(i / per) !== el._page; });
+  if (ind) ind.textContent = pages > 1 ? `${el._page + 1}/${pages}` : '';
+}
+function pageAll(advance) {
+  const big = innerWidth >= 1200 && innerHeight >= 1000;
+  for (const [id, fixed] of [['ldl-list', 0], ['front-list', 0], ['alerts', big ? 6 : 3]]) {
+    const el = $(id); if (!el) continue;
+    if (advance && !el.matches(':hover')) el._page = (el._page || 0) + 1;
+    pageList(el, innerWidth < 1200 && id !== 'alerts' ? 99 : fixed);
   }
 }
-setInterval(autoScroll, 6000);
+setInterval(() => pageAll(true), 8000);
+let resizeT; addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => pageAll(false), 200); });
 document.addEventListener('visibilitychange', keepAwake);
 setInterval(tick, 1000);
 setInterval(load, REFRESH_MS);

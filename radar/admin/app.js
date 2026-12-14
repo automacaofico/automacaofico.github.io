@@ -1,5 +1,146 @@
-import{$,api}from'../shared.js?v=20260813-5';document.head.insertAdjacentHTML('beforeend','<style>.denied{max-width:700px;margin:70px auto;padding:28px}.denied h1{font-size:50px}.tabs{display:flex;gap:5px;margin-bottom:10px}.tab-panel{display:grid;grid-template-columns:minmax(300px,.7fr) minmax(0,1.6fr);gap:10px}.admin-form,.table-card{padding:17px}.admin-form h2{font-size:28px;margin:2px 0 12px}.admin-form form{display:grid;gap:9px}.table-card{overflow:auto}table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:9px;text-align:left;border-bottom:1px solid var(--line)}th{font-size:8px;color:var(--muted)}.catalog-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.catalog-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}.catalog-list span{padding:5px 7px;background:#e8eef0;font-size:8px}.company-required{padding:10px;border:2px solid var(--signal);background:#fff5e8}.company-required small{display:block;margin-top:5px;color:#a94d00}@media(max-width:800px){.tab-panel,.catalog-grid{grid-template-columns:1fr}}</style>');let state=null;const token=sessionStorage.getItem('ficoRadarToken');function notify(text,success=false){const e=$('message');e.textContent=text;e.hidden=!text;e.classList.toggle('success',success);}function fillSelect(id,includeFico=true){const e=$(id),current=e.value;e.replaceChildren(...(includeFico?[new Option('FICO / sem empresa','')]:[]),...state.catalogs.companies.map(x=>new Option(x.name,x.id)));e.value=current;}function updateUserCompanyRule(){if(!state)return;const role=$('user-role').value,companyProfile=['company_admin','front_manager','viewer'].includes(role),ficoAdmin=state?.user.role==='fico_admin',select=$('user-company'),label=$('user-company-label'),hint=$('user-company-hint');select.required=companyProfile;label.classList.toggle('company-required',companyProfile);if(!ficoAdmin){select.value=state.user.companyId||'';select.disabled=true;hint.textContent='Vínculo fixo: este administrador só pode cadastrar usuários da própria contratada.';}else if(companyProfile){select.disabled=false;hint.textContent='OBRIGATÓRIO: escolha a contratada. O usuário verá somente os dados dessa empresa.';}else{select.value='';select.disabled=true;hint.textContent='Perfil corporativo FICO, sem vínculo com contratada.';}}
-function render(){const admin=state.user.role==='fico_admin';$('user-name').textContent=`${state.user.name} · ${state.user.companyName||'FICO'}`;for(const id of['user-company','person-company'])fillSelect(id,id==='user-company');if(!admin){$('user-company').value=state.user.companyId;$('user-company').disabled=true;$('person-company').value=state.user.companyId;$('person-company').disabled=true;[...$('user-role').options].forEach(o=>o.disabled=['fico_admin','fico_inspector'].includes(o.value));$('risk-form').querySelector('button').disabled=true;}updateUserCompanyRule();$('users-body').replaceChildren();state.users.forEach(u=>{const r=$('users-body').insertRow();[u.company_name||'FICO',u.name,u.login,u.role,u.active?'Ativo':'Inativo'].forEach(v=>r.insertCell().textContent=v);const a=r.insertCell(),edit=document.createElement('button');edit.textContent='EDITAR';edit.className='secondary';edit.onclick=()=>editUser(u);const status=document.createElement('button');status.textContent=u.active?'DESATIVAR':'ATIVAR';status.className=u.active?'danger':'';status.onclick=()=>setStatus(u,!u.active);a.append(edit,status);});const companyName=id=>state.catalogs.companies.find(x=>x.id===id)?.name||id;$('people-body').replaceChildren();state.catalogs.people.forEach(p=>{const r=$('people-body').insertRow();[companyName(p.company_id||state.user.companyId),p.name,p.kind,p.phone||'—'].forEach(v=>r.insertCell().textContent=v);});for(const[k,id]of[['activities','activity-list'],['risks','risk-list']]){$(id).replaceChildren(...state.catalogs[k].map(x=>{const s=document.createElement('span');s.textContent=x.name;return s;}));}}
-async function load(){if(!token)return denied();try{state=await api('/api/v2/admin/radar/state');$('app').hidden=false;$('denied').hidden=true;render();}catch(e){denied();notify(e.message);}}function denied(){$('app').hidden=true;$('denied').hidden=false;}
-function editUser(u){$('user-id').value=u.id;$('user-company').value=u.company_id||'';$('user-login').value=u.login;$('user-full-name').value=u.name;$('user-role').value=u.role;$('user-phone').value=u.phone||'';$('user-password').value='';updateUserCompanyRule();scrollTo({top:0,behavior:'smooth'});}async function setStatus(u,active){if(!confirm(`${active?'Ativar':'Desativar'} ${u.name}?`))return;try{await api('/api/v2/admin/radar/user/status',{method:'POST',body:JSON.stringify({id:u.id,active})});await load();}catch(e){notify(e.message);}}
-$('user-role').onchange=updateUserCompanyRule;$('user-form').onsubmit=async ev=>{ev.preventDefault();try{await api('/api/v2/admin/radar/user/save',{method:'POST',body:JSON.stringify({id:$('user-id').value,companyId:$('user-company').value,login:$('user-login').value,name:$('user-full-name').value,role:$('user-role').value,phone:$('user-phone').value,password:$('user-password').value})});ev.target.reset();notify('Usuário salvo.',true);await load();}catch(e){notify(e.message);}};$('person-form').onsubmit=async ev=>{ev.preventDefault();try{await api('/api/v2/admin/radar/person/save',{method:'POST',body:JSON.stringify({companyId:$('person-company').value,name:$('person-name').value,kind:$('person-kind').value,phone:$('person-phone').value})});ev.target.reset();notify('Cadastro salvo.',true);await load();}catch(e){notify(e.message);}};async function saveCatalog(kind,name){try{const d=await api('/api/v2/admin/radar/catalog/save',{method:'POST',body:JSON.stringify({kind,name})});notify(d.pendingApproval?'Atividade sugerida e aguardando padronização FICO.':'Catálogo atualizado.',true);await load();}catch(e){notify(e.message);}}$('activity-form').onsubmit=ev=>{ev.preventDefault();saveCatalog('activity',$('activity-name').value);};$('risk-form').onsubmit=ev=>{ev.preventDefault();saveCatalog('risk',$('risk-name').value);};document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab-panel').forEach(x=>x.hidden=x.id!==b.dataset.tab);document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('secondary',x!==b));});load();
+import { $, api } from '../shared.js?v=20261214-2';
+
+const ROLE = { fico_admin: 'Administrador FICO', fico_inspector: 'Fiscal FICO', company_admin: 'Admin. da contratada', front_manager: 'Responsável por frentes', viewer: 'Visualizador' };
+const KIND = { manager: 'Encarregado', safety_technician: 'Técnico de segurança', subcontractor: 'Subcontratada' };
+let state = null;
+const token = sessionStorage.getItem('ficoRadarToken');
+
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function initials(name) { const p = String(name || '?').trim().split(/\s+/); return ((p[0]?.[0] || '') + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); }
+function notify(text, success = false) { const e = $('message'); e.textContent = text; e.hidden = !text; e.classList.toggle('success', success); if (text) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function fillSelect(id, includeFico = true) { const e = $(id), current = e.value; e.replaceChildren(...(includeFico ? [new Option('FICO / sem empresa', '')] : []), ...state.catalogs.companies.map((x) => new Option(x.name, x.id))); e.value = current; }
+const isAdmin = () => state?.user.role === 'fico_admin';
+const companyName = (id) => state.catalogs.companies.find((x) => x.id === id)?.name || id || 'FICO';
+
+function updateUserCompanyRule() {
+  if (!state) return;
+  const role = $('user-role').value, companyProfile = ['company_admin', 'front_manager', 'viewer'].includes(role);
+  const select = $('user-company'), label = $('user-company-label'), hint = $('user-company-hint');
+  select.required = companyProfile; label.classList.toggle('company-required', companyProfile);
+  if (!isAdmin()) { select.value = state.user.companyId || ''; select.disabled = true; hint.textContent = 'Vínculo fixo: você só pode cadastrar usuários da sua contratada.'; }
+  else if (companyProfile) { select.disabled = false; hint.textContent = 'Obrigatório: o usuário verá somente os dados desta contratada.'; }
+  else { select.value = ''; select.disabled = true; hint.textContent = 'Perfil corporativo FICO, sem vínculo com contratada.'; }
+}
+
+function emptyRow(tbody, cols, text) { const r = tbody.insertRow(); r.className = 'empty-row'; const c = r.insertCell(); c.colSpan = cols; c.textContent = text; }
+
+function renderUsers() {
+  const q = $('users-search').value.trim().toLowerCase(), role = $('users-role-filter').value, st = $('users-status-filter').value;
+  const list = state.users.filter((u) => (role === 'all' || u.role === role) && (st === 'all' || (st === 'active') === !!u.active) && (!q || [u.name, u.login, u.company_name, ROLE[u.role]].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => Number(b.active) - Number(a.active) || String(a.name).localeCompare(String(b.name), 'pt-BR'));
+  const body = $('users-body'); body.replaceChildren();
+  $('users-count').textContent = `${list.length} de ${state.users.length}`;
+  if (!list.length) return emptyRow(body, 6, 'Nenhum usuário encontrado com esses filtros.');
+  for (const u of list) {
+    const r = body.insertRow(); r.classList.toggle('inactive', !u.active);
+    r.innerHTML = `<td><div class="who"><span class="avatar" aria-hidden="true">${esc(initials(u.name))}</span><div><b>${esc(u.name)}</b><small>${esc(u.login)}</small></div></div></td><td>${esc(u.company_name || 'FICO')}</td><td><span class="tag-pill role-${esc(u.role)}">${esc(ROLE[u.role] || u.role)}</span></td><td class="opt">${esc(u.phone || '—')}</td><td><span class="tag-pill ${u.active ? 'status-on' : 'status-off'}">${u.active ? 'Ativo' : 'Inativo'}</span></td><td><div class="row-actions"></div></td>`;
+    const a = r.querySelector('.row-actions');
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'secondary'; edit.textContent = 'EDITAR'; edit.setAttribute('aria-label', `Editar ${u.name}`); edit.onclick = () => openUser(u);
+    const tog = document.createElement('button'); tog.type = 'button'; tog.className = `btn-quiet ${u.active ? '' : 'positive'}`; tog.textContent = u.active ? 'DESATIVAR' : 'REATIVAR'; tog.setAttribute('aria-label', `${u.active ? 'Desativar' : 'Reativar'} ${u.name}`); tog.onclick = () => setStatus(u, !u.active);
+    a.append(edit, tog);
+  }
+}
+
+function renderPeople() {
+  const q = $('people-search').value.trim().toLowerCase(), kind = $('people-kind-filter').value;
+  const all = state.catalogs.people;
+  const list = all.filter((p) => (kind === 'all' || p.kind === kind) && (!q || [p.name, companyName(p.company_id || state.user.companyId), p.phone].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+  const body = $('people-body'); body.replaceChildren();
+  $('people-count').textContent = `${list.length} de ${all.length}`;
+  if (!list.length) return emptyRow(body, 4, 'Nenhum cadastro encontrado com esses filtros.');
+  for (const p of list) {
+    const r = body.insertRow();
+    r.innerHTML = `<td><div class="who"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b></div></div></td><td>${esc(companyName(p.company_id || state.user.companyId))}</td><td><span class="tag-pill">${esc(KIND[p.kind] || p.kind)}</span></td><td class="opt">${esc(p.phone || '—')}</td>`;
+  }
+}
+
+function render() {
+  $('user-name').textContent = `${state.user.name} · ${state.user.companyName || 'FICO'}`;
+  for (const id of ['user-company', 'person-company']) fillSelect(id, id === 'user-company');
+  if (!isAdmin()) {
+    $('user-company').value = state.user.companyId; $('user-company').disabled = true;
+    $('person-company').value = state.user.companyId; $('person-company').disabled = true;
+    [...$('user-role').options].forEach((o) => { o.disabled = ['fico_admin', 'fico_inspector'].includes(o.value); });
+    $('risk-form').querySelector('button').disabled = true;
+    $('risk-name').disabled = true;
+  }
+  updateUserCompanyRule();
+  $('n-users').textContent = state.users.length;
+  $('n-people').textContent = state.catalogs.people.length;
+  $('n-catalogs').textContent = state.catalogs.activities.length + state.catalogs.risks.length;
+  renderUsers(); renderPeople();
+  for (const [k, id] of [['activities', 'activity-list'], ['risks', 'risk-list']]) {
+    $(id).replaceChildren(...state.catalogs[k].map((x) => { const s = document.createElement('span'); s.textContent = x.name; return s; }));
+  }
+}
+
+async function load() {
+  if (!token) return denied();
+  try { state = await api('/api/v2/admin/radar/state'); $('app').hidden = false; $('denied').hidden = true; render(); }
+  catch (e) { denied(); notify(e.message); }
+}
+function denied() { $('app').hidden = true; $('denied').hidden = false; }
+
+function openUser(u) {
+  const f = $('user-form'); f.reset(); $('user-id').value = '';
+  if (!isAdmin()) $('user-role').value = 'front_manager';
+  if (u) {
+    $('user-id').value = u.id; $('user-company').value = u.company_id || ''; $('user-login').value = u.login;
+    $('user-full-name').value = u.name; $('user-role').value = u.role; $('user-phone').value = u.phone || '';
+  }
+  $('user-dialog-title').textContent = u ? `Editar ${u.name}` : 'Novo usuário';
+  $('user-password-hint').textContent = u ? 'Deixe em branco para manter a senha atual.' : 'Mínimo de 8 caracteres.';
+  updateUserCompanyRule();
+  $('user-dialog').showModal();
+  (u ? $('user-full-name') : $('user-login')).focus();
+}
+function openPerson() {
+  $('person-form').reset();
+  if (!isAdmin()) $('person-company').value = state.user.companyId;
+  $('person-dialog').showModal(); $('person-name').focus();
+}
+
+async function setStatus(u, active) {
+  if (!confirm(`${active ? 'Reativar' : 'Desativar'} o acesso de ${u.name}?${active ? '' : '\nA pessoa não conseguirá mais entrar no Radar.'}`)) return;
+  try { await api('/api/v2/admin/radar/user/status', { method: 'POST', body: JSON.stringify({ id: u.id, active }) }); notify(`${u.name} ${active ? 'reativado' : 'desativado'}.`, true); await load(); }
+  catch (e) { notify(e.message); }
+}
+
+$('user-role').onchange = updateUserCompanyRule;
+$('user-form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button[type=submit]'); btn.disabled = true;
+  try {
+    await api('/api/v2/admin/radar/user/save', { method: 'POST', body: JSON.stringify({ id: $('user-id').value, companyId: $('user-company').value, login: $('user-login').value, name: $('user-full-name').value, role: $('user-role').value, phone: $('user-phone').value, password: $('user-password').value }) });
+    $('user-dialog').close(); notify('Usuário salvo.', true); await load();
+  } catch (e) { alertIn('user-form-error', e.message); }
+  finally { btn.disabled = false; }
+};
+$('person-form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button[type=submit]'); btn.disabled = true;
+  try {
+    await api('/api/v2/admin/radar/person/save', { method: 'POST', body: JSON.stringify({ companyId: $('person-company').value, name: $('person-name').value, kind: $('person-kind').value, phone: $('person-phone').value }) });
+    $('person-dialog').close(); notify('Cadastro salvo.', true); await load();
+  } catch (e) { alertIn('person-form-error', e.message); }
+  finally { btn.disabled = false; }
+};
+function alertIn(id, text) { const e = $(id); e.textContent = text; e.hidden = !text; }
+async function saveCatalog(kind, name, form) {
+  try { const d = await api('/api/v2/admin/radar/catalog/save', { method: 'POST', body: JSON.stringify({ kind, name }) }); form.reset(); notify(d.pendingApproval ? 'Atividade sugerida e aguardando padronização FICO.' : 'Catálogo atualizado.', true); await load(); }
+  catch (e) { notify(e.message); }
+}
+$('activity-form').onsubmit = (ev) => { ev.preventDefault(); saveCatalog('activity', $('activity-name').value, ev.target); };
+$('risk-form').onsubmit = (ev) => { ev.preventDefault(); saveCatalog('risk', $('risk-name').value, ev.target); };
+$('new-user').onclick = () => openUser(null);
+$('new-person').onclick = openPerson;
+for (const id of ['users-search', 'users-role-filter', 'users-status-filter']) $(id).addEventListener('input', renderUsers);
+for (const id of ['people-search', 'people-kind-filter']) $(id).addEventListener('input', renderPeople);
+document.querySelectorAll('dialog [data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => { d.querySelectorAll('.message').forEach((m) => { m.hidden = true; }); }));
+document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
+  document.querySelectorAll('.tab-panel').forEach((x) => { x.hidden = x.id !== b.dataset.tab; });
+  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+}));
+load();
