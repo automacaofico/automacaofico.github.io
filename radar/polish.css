@@ -138,7 +138,8 @@ body .brand>span{padding-left:.8rem;border-left:1px solid rgba(255,255,255,.16)}
   @keyframes mark-sweep{to{transform:rotate(360deg)}}
 }
 /* wordmark: RADAR na tipografia da marca FICO (Montserrat extra-bold) + logo FICO branca, mesma altura de letra */
--weight:900;-spacing:-.035em;text-transform:none;color:#fff}
+body .brand strong{display:inline-flex;align-items:center;gap:.6rem;line-height:1;text-transform:none;color:#fff}
+body .brand .fico-logo{width:auto!important;padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;object-fit:contain}
 body .fico-logo{height:1.05rem;width:auto;margin-top:.12rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
 @media(max-width:43.75rem){body .brand strong{font-size:1.3rem}body .fico-logo{height:.92rem}}
 
