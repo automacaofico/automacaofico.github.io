@@ -723,18 +723,18 @@
     var MAX = 300, V = F.slice(0, MAX), U = mapa(D.datas.length - 1), info = function (l) { var u = U[l[0]]; return u && u.length > 10 ? u : l; };
     selects(A, passa);
     var refB = D.datas[W[wi].di].ref;
-    $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta de solução registrada no SGQ (coluna Proposta SGQ da base mestra)">Proposta SGQ</th><th title="Solução sugerida da base mestra (coluna Solução), só para as RNCs ainda sem proposta no SGQ">Sugestão de solução</th><th>Ação</th>' +
+    $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta de solução registrada no SGQ (coluna Proposta SGQ da base mestra)">Proposta SGQ</th><th>Ação</th>' +
       '<th class="sem atual" title="Etapa na base de ' + refB + ', a base selecionada">Etapa · base de ' + curta(refB) + '</th>' +
-      '<th>Grupo de problema</th><th>Grupo responsável</th><th>Prazo</th></tr></thead><tbody>' +
+      '<th>Grupo de problema</th><th>Grupo responsável</th><th>Prazo</th><th title="Solução sugerida da base mestra (coluna Solução), só para as RNCs ainda sem proposta no SGQ">Sugestão de solução</th></tr></thead><tbody>' +
       V.map(function (l) {
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
           '<td class="rs">' + (resumo(l) ? esc(resumo(l)) : '<span class="muted" title="Sem resumo na base mestra; mostrando o título">' + esc(info(l)[10] || '') + '</span>') + (info(l)[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td>' +
           '<td class="pp">' + (sgq(l) ? esc(sgq(l)) : '<span class="z">—</span>') + '</td>' +
-          '<td class="pp sgc">' + (sug(l) ? esc(sug(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="ac">' + (acao(l) ? esc(acao(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="sem atual">' + etapaEm(l[0], W[wi].di) + '</td>' +
           '<td>' + (prob(l) === SEMG ? '<span class="z">' + SEMG + '</span>' : esc(prob(l))) + '</td>' +
-          '<td><span class="chip"><i style="background:' + cor(grp(l)) + '"></i>' + esc(grp(l)) + '</span></td><td>' + prazoTxt(l) + '</td></tr>' +
+          '<td><span class="chip"><i style="background:' + cor(grp(l)) + '"></i>' + esc(grp(l)) + '</span></td><td>' + prazoTxt(l) + '</td>' +
+          '<td class="pp sgc">' + (sug(l) ? esc(sug(l)) : '<span class="z">—</span>') + '</td></tr>' +
           (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="11"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
     $('mais').textContent = fmt(F.length) + ' RNC(s) em andamento' + (F.length > MAX ? ', mostrando as primeiras ' + MAX : '') + (ult ? '' : '. Título e descrição vêm da base mais recente.');
