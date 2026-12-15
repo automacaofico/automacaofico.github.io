@@ -215,6 +215,7 @@
     <button type="button" role="tab" data-v="pacote" class="on">Por pacote</button>
     <button type="button" role="tab" data-v="empresa">Por empresa</button>
     <button type="button" role="tab" data-v="disc">SUP x Infra</button>
+    <button type="button" role="tab" data-v="p4">Pacote 4 (à parte)</button>
   </div>
   <p class="visnota" id="visNota"></p>
   <div class="datas" id="datasVis" style="display:none"></div>
@@ -287,6 +288,8 @@
   // nomes padronizados das empresas (mesma regra do Painel SUP x Infra: ATERPA R é o escopo remunerado da própria ATERPA)
   function canonEmp(e) { var u = String(e == null ? '' : e).trim().toUpperCase(); return { APIA: 'ÁPIA', 'ATERPA R': 'ATERPA', 'GRUPO GSA SERVICE': 'GSA' }[u] || u; }
   var NOME_DISC = { SUP: 'Superestrutura (SUP)', INFRA: 'Infraestrutura (Infra)' };
+  var SUB_P4 = 'Fora do avanço geral · km 104+500 a 131+260 (segmentos 2.2B e 2.3) · ÁPIA';
+  var NOTA_P4 = 'O Pacote 4 é acompanhado à parte e não entra no avanço geral nem nas visões por empresa e SUP x Infra (Pacotes 1 a 3). Mesmos pesos e fontes: físico da planilha por pacote; pendências certificáveis da EAP; RNCs da OIA com Pacote 4 na Base Reg, mais as de Superestrutura pelo km (104+500 a 131+260, planilha de segmentos); databooks da aba REG.02 da STATUS - BK (cada Nº BK uma vez, incluindo os comuns a outros pacotes).';
 
   // ---------- util ----------
   function fmtPct(x) { return x == null || isNaN(x) ? '—' : (x * 100).toFixed(1).replace('.', ',') + '%'; }
@@ -314,7 +317,7 @@
   function datasFontes(v) {
     var d = state.dados || {}, P6 = d.fisicoP6, ok = !state.loading, ext = !!state.extPronto;
     var out = [{ nome: 'Pendências (EAP)', ref: state.pendRef, ok: ok }];
-    if (v === 'pacote') {
+    if (v === 'pacote' || v === 'p4') {
       out.push({ nome: 'RNCs', ref: d.rnc && d.rnc.dataRef, ok: ok });
       out.push({ nome: 'Databooks', ref: d.databooks && (d.databooks.dataRef || fmtDia(d.databooks.atualizadoEm)), obs: d.databooks && !d.databooks.dataRef ? 'data em que o arquivo foi carregado' : '', ok: ok });
       out.push({ nome: 'Físico', ref: d.fisico && d.fisico.mes, ok: ok });
@@ -354,10 +357,13 @@
 
   // RNCs de Superestrutura (Lote 1 e Arranque): a coluna Pacote da Base Reg não traz o pacote, então ele vem do km
   // citado no título ou na descrição (tabela de km por pacote da FICO); sem km, do pacote citado no texto; Arranque
-  // sem km fica no Pacote 1 (todas as do Arranque com km estão lá). Km do Pacote 4 em diante fica fora do painel.
+  // sem km fica no Pacote 1 (todas as do Arranque com km estão lá). O Pacote 4 (km 104+500 a 131+260, planilha de
+  // segmentos) é mostrado à parte, fora do avanço geral; km do Pacote 5 em diante fica fora do painel.
   // Devolve o número do pacote ou 0 (sem km nem pacote: entra só no consolidado).
-  var LIM_KM = [38.1, 71.3, 104.5];
-  function pacoteKm(k) { return k < LIM_KM[0] ? 1 : k < LIM_KM[1] ? 2 : k < LIM_KM[2] ? 3 : 4; }
+  var LIM_KM = [38.1, 71.3, 104.5, 131.26];
+  function pacoteKm(k) { return k < LIM_KM[0] ? 1 : k < LIM_KM[1] ? 2 : k < LIM_KM[2] ? 3 : k < LIM_KM[3] ? 4 : 5; }
+  // Pacote 4: fora do avanço geral (PACOTES), com aba e slide próprios
+  var PAC_EXTRA = 4;
   function pacotesTexto(s) {
     var u = [], re = /pacote\s*0?(\d)/gi, m;
     while ((m = re.exec(s))) if (u.indexOf(+m[1]) < 0) u.push(+m[1]);
@@ -422,7 +428,7 @@
           var num = x.rnc.replace(/^RNC-/, ''), y = sup.filter(function (z) { return z !== x && z.p && /substitui/i.test(z.txt) && /^\d{5}\/\d{2}$/.test(num) && z.txt.indexOf(num) >= 0; })[0];
           if (y) x.p = y.p;
         }
-        if (x.p > 3) { superFora++; return; }
+        if (x.p > PAC_EXTRA) { superFora++; return; }
         var alvos = x.p ? [superPac[x.p] || (superPac[x.p] = { total: 0, fechadas: 0 }), pac[x.p] || (pac[x.p] = { total: 0, fechadas: 0 })] : [superSem];
         alvos.forEach(function (o) { o.total++; if (x.f) o.fechadas++; });
       });
@@ -580,7 +586,9 @@
       if (k === 'rnc') linhas.push('Pacote ' + p + ': ' + fmtInt(o.fechadas) + ' de ' + fmtInt(o.total) + ' (' + fmtPct(o.fechadas / o.total) + ')');
       if (k === 'databooks') linhas.push('Pacote ' + p + ': ' + o.aprovados + ' de ' + o.total + ' (' + fmtPct(o.aprovados / o.total) + ')');
     });
-    if (k === 'rnc' && d.superSem) linhas.push('Superestrutura sem km nem pacote (só no consolidado): ' + fmtInt(d.superSem.fechadas) + ' de ' + fmtInt(d.superSem.total) + (d.superFora ? ' · fora do painel (Pacote 4 em diante): ' + fmtInt(d.superFora) : ''));
+    var o4 = d.pacotes && d.pacotes[PAC_EXTRA];
+    if (k === 'rnc' && o4) linhas.push('Pacote 4 (à parte, fora do avanço geral): ' + fmtInt(o4.fechadas) + ' de ' + fmtInt(o4.total) + ' (' + fmtPct(o4.fechadas / o4.total) + ')');
+    if (k === 'rnc' && d.superSem) linhas.push('Superestrutura sem km nem pacote (só no consolidado): ' + fmtInt(d.superSem.fechadas) + ' de ' + fmtInt(d.superSem.total) + (d.superFora ? ' · fora do painel (Pacote 5 em diante): ' + fmtInt(d.superFora) : ''));
     var cab = k === 'fisico' ? 'Mês ' + d.mes : k === 'rnc' ? (d.dataRef ? 'Ref. ' + d.dataRef + ' · ' : '') + fmtInt(d.lidas) + ' RNCs lidas · só identificadas pela OIA' : fmtInt(d.lidas) + ' databooks lidos';
     return '✓ ' + cab + '\n' + linhas.join('\n');
   }
@@ -716,7 +724,10 @@
     if (v === 'pacote') {
       PACOTES.forEach(function (p) { html += cartao('Pacote ' + p, '', valoresPacote(p), COMP[0].nome); });
       var cmP = bkComum();
-      nota = 'Mesmos números do indicador geral acima, separados por pacote.' + (superSem() ? ' As RNCs de Superestrutura (Lote 1 e Arranque) foram distribuídas pelo km citado no título ou na descrição; ' + fmtInt(superSem().total) + ' sem km nem pacote (' + fmtInt(superSem().fechadas) + ' encerradas) entram só no consolidado.' : '') + (cmP ? ' Nos databooks, cada pacote inclui os ' + cmP.total + ' comuns a mais de um pacote em que aparecem; no avanço geral cada databook (Nº BK) conta uma vez, por isso a soma dos pacotes é maior que o total geral.' : '');
+      nota = 'Mesmos números do indicador geral acima, separados por pacote. O Pacote 4 fica na aba “Pacote 4 (à parte)”, fora do avanço geral.' +(superSem() ? ' As RNCs de Superestrutura (Lote 1 e Arranque) foram distribuídas pelo km citado no título ou na descrição; ' + fmtInt(superSem().total) + ' sem km nem pacote (' + fmtInt(superSem().fechadas) + ' encerradas) entram só no consolidado.' : '') + (cmP ? ' Nos databooks, cada pacote inclui os ' + cmP.total + ' comuns a mais de um pacote em que aparecem; no avanço geral cada databook (Nº BK) conta uma vez, por isso a soma dos pacotes é maior que o total geral.' : '');
+    } else if (v === 'p4') {
+      html += cartao('Pacote 4', SUB_P4, valoresPacote(PAC_EXTRA), COMP[0].nome);
+      nota = NOTA_P4;
     } else if (v === 'empresa') {
       empresasCard().forEach(function (e) {
         html += cartao(e, fmtInt(state.pendTot[e]) + ' pendências como executante nos Pacotes 1 a 3', valoresGrupo('empresa', e), e === 'SOMAFEL' ? 'Físico de SUP' : 'Físico de Infra',
@@ -737,9 +748,9 @@
     document.getElementById('pgrid').innerHTML = html;
     document.getElementById('visNota').textContent = nota;
     document.getElementById('datasTopo').innerHTML = datasHtml('Datas dos dados · avanço geral e por pacote:', datasFontes('pacote'));
-    var dv = document.getElementById('datasVis'); dv.style.display = v === 'pacote' ? 'none' : '';
-    dv.innerHTML = v === 'pacote' ? '' : datasHtml('Datas dos dados desta visão:', datasFontes(v));
-    document.getElementById('visTit').textContent = { pacote: 'Avanço por pacote', empresa: 'Avanço por empresa', disc: 'Avanço SUP x Infra' }[v];
+    var dv = document.getElementById('datasVis'); dv.style.display = v === 'pacote' || v === 'p4' ? 'none' : '';
+    dv.innerHTML = v === 'pacote' || v === 'p4' ? '' : datasHtml('Datas dos dados desta visão:', datasFontes(v));
+    document.getElementById('visTit').textContent = { pacote: 'Avanço por pacote', empresa: 'Avanço por empresa', disc: 'Avanço SUP x Infra', p4: 'Pacote 4 · fora do avanço geral' }[v];
     document.querySelectorAll('#visTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'); });
     renderPontos();
 
@@ -760,8 +771,8 @@
   // ---------- pontos de atenção ----------
   // Cada ponto: { id, pac (0 = geral, 1-3 = pacote), sev (warn|crit|team), txt }, recalculados a cada carga.
   function pp(x) { return (x * 100).toFixed(1).replace('.', ','); }
-  var GRUPOS = [0, 1, 2, 3];
-  function nomeGrupo(g) { return g ? 'Pacote ' + g : 'Geral'; }
+  var GRUPOS = [0, 1, 2, 3, PAC_EXTRA];
+  function nomeGrupo(g) { return g === PAC_EXTRA ? 'Pacote 4 (à parte, fora do avanço geral)' : g ? 'Pacote ' + g : 'Geral'; }
   function pontosAuto() {
     var out = [], cons = consolidado(), d = state.dados;
     // componente que mais custa pontos ao avanço geral
@@ -776,7 +787,7 @@
       var nP = cmA.total - cmA.aprovados;
       out.push({ id: 'bkc', pac: 0, sev: cmA.aprovados / cmA.total < 0.7 ? 'crit' : 'warn', txt: nP + ' databook' + (nP > 1 ? 's' : '') + ' comu' + (nP > 1 ? 'ns' : 'm') + ' a mais de um pacote ainda sem aprovação; aprovação em ' + fmtPct(cmA.aprovados / cmA.total) + '. Cada um destrava todos os pacotes em que aparece.' });
     }
-    PACOTES.forEach(function (p) {
+    PACOTES.concat([PAC_EXTRA]).forEach(function (p) {
       var f = d.fisico && d.fisico.pacotes && d.fisico.pacotes[p];
       if (f) {
         var gap = (f.real - f.previsto) / f.peso;
@@ -919,6 +930,13 @@
       painel(sp, 'Pacote ' + p, vals, geral(vals));
       pontosPainel(sp, todos.filter(function (o) { return o.pac === p; }));
     });
+    // Pacote 4: slide à parte, fora do avanço geral
+    (function () {
+      var vals = valoresPacote(PAC_EXTRA), sp = slide('Avanço para certificação – Pacote 4 (fora do avanço geral)', 'p4');
+      painel(sp, 'Pacote 4', vals, geral(vals), SUB_P4);
+      pontosPainel(sp, todos.filter(function (o) { return o.pac === PAC_EXTRA; }));
+      sp.addText('Acompanhado à parte: não entra no avanço geral dos Pacotes 1 a 3. RNCs de Superestrutura pelo km 104+500 a 131+260; databooks da aba REG.02.', { x: 7.6, y: 6.62, w: 5.35, h: 0.4, fontFace: BF, fontSize: 9, italic: true, color: MID, margin: 0, valign: 'bottom' });
+    })();
 
     // cartão genérico (abas por empresa e SUP x Infra), com os mesmos pesos e exclusões da tela
     var CURTO = { fisico: 'Físico', pend: 'Pendências cert.', rnc: 'RNCs da OIA', bk: 'Databooks' };
@@ -1012,7 +1030,14 @@
       var rows = XLSX.utils.sheet_to_json(ws, { range: 1, defval: '' });
       var pac = {}, emp = {}, disc = {}, tot = {};
       rows.forEach(function (r) {
-        var p = firstPacote(r['Pacote']); if (p == null || PACOTES.indexOf(p) < 0) return;
+        var p = firstPacote(r['Pacote']); if (p == null) return;
+        if (p === PAC_EXTRA) { // Pacote 4: só no cartão próprio (fora do avanço geral e das visões por empresa e SUP x Infra)
+          if (String(r['Certificação ?']).trim().toUpperCase() !== 'CERTIFICAÇÃO') return;
+          var s4 = String(r['Status_Pendencia']).trim().toUpperCase(); if (!s4) return;
+          var o4 = pac[p] || (pac[p] = { total: 0, enc: 0 }); o4.total++; if (s4 === 'ENCERRADO') o4.enc++;
+          return;
+        }
+        if (PACOTES.indexOf(p) < 0) return;
         var eEmp = canonEmp(r['Empresa']), eExe = canonEmp(r['Executante']), e = eExe || eEmp || 'SEM EMPRESA'; // por executante; Executante em branco = a própria Empresa
         tot[e] = (tot[e] || 0) + 1;
         if (String(r['Certificação ?']).trim().toUpperCase() !== 'CERTIFICAÇÃO') return;
@@ -1171,7 +1196,7 @@
     btnPpt.disabled = typeof PptxGenJS === 'undefined';
     render();
   }
-  try { var qv = new URLSearchParams(location.search).get('visao'); if (qv === 'empresa' || qv === 'disc' || qv === 'pacote') state.vis = qv; } catch (e) {}
+  try { var qv = new URLSearchParams(location.search).get('visao'); if (qv === 'empresa' || qv === 'disc' || qv === 'pacote' || qv === 'p4') state.vis = qv; } catch (e) {}
   document.querySelectorAll('#visTabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       state.vis = b.dataset.v; render();
