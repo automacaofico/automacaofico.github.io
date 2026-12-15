@@ -143,7 +143,26 @@
   table.t tr.ok td{color:var(--ink-soft);}
   .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;margin-left:6px;white-space:nowrap;}
   .tag.cr{background:var(--bad-bg);color:var(--bad);}
-  @media (max-width:760px){ .pacs,.fases{grid-template-columns:1fr;} .fs::after{display:none;} }
+  /* mapa de calor simplificado: 3 cores fixas */
+  .mc{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px;}
+  .mc th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);font-weight:700;padding:6px 6px;text-align:left;vertical-align:bottom;}
+  .mc th.cp{text-align:center;min-width:92px;} .mc th.cp span{display:block;font-weight:500;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--ink-mid);margin-top:2px;}
+  .mc td{padding:8px 8px;color:var(--ink-mid);}
+  .mc td.e{color:var(--ink);font-weight:600;} .mc .esc{font-size:12px;color:var(--ink-soft);display:block;font-weight:400;}
+  .mc td.q{text-align:center;font-weight:700;border-radius:8px;font-variant-numeric:tabular-nums;}
+  .q.ok{background:color-mix(in srgb,var(--good) 22%,var(--paper));color:var(--good);}
+  .q.pa{background:color-mix(in srgb,var(--orange) 26%,var(--paper));color:var(--warn);}
+  .q.cr{background:color-mix(in srgb,var(--bad) 22%,var(--paper));color:var(--bad);}
+  .q.na{background:var(--track);color:var(--ink-soft);font-weight:400;}
+  .mc td.q.fin{outline:2px solid color-mix(in srgb,var(--ink) 18%,transparent);}
+  .mc tr.clk{cursor:pointer;} .mc tr.clk:hover td.e{text-decoration:underline;}
+  .mc tr.obs td{border-radius:8px;}
+  .leg3{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--ink-mid);margin:0 0 12px;}
+  .leg3 span{display:inline-flex;align-items:center;gap:7px;} .leg3 i{display:inline-block;width:28px;height:16px;border-radius:5px;}
+  .resumoCap{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 14px;}
+  .resumoCap div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;color:var(--ink-soft);}
+  .resumoCap b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px;}
+  @media (max-width:760px){ .resumoCap{grid-template-columns:1fr 1fr;} .pacs,.fases{grid-template-columns:1fr;} .fs::after{display:none;} }
 </style>
 </head>
 <body>
@@ -188,6 +207,14 @@
   <h2 class="sec">Databooks pendentes de aprovação</h2>
   <p class="visnota" id="lsNota"></p>
   <section class="card"><div class="tablewrap"><table class="t" id="tPend"></table></div></section>
+
+  <h2 class="sec">Mapa de calor — o que falta ajustar em cada databook</h2>
+  <p class="visnota" id="mcNota"></p>
+  <section class="card">
+    <div class="leg3" id="mcLeg"></div>
+    <div class="resumoCap" id="mcRes"></div>
+    <div class="tablewrap"><table class="mc" id="tMapa"></table></div>
+  </section>
 
   <p class="foot" id="foot"></p>
 </div>
@@ -264,7 +291,32 @@
       }).join('') || '<tr><td class="vazio" colspan="7">Nenhum databook pendente no filtro.</td></tr>');
     document.getElementById('lsNota').innerHTML = fmt(Lf.length) + ' databook(s)' + (st.fase ? ' em <b>' + esc(st.fase) + '</b> (clique na fase de novo para ver todos)' : '') + '. Dias na fase = dias corridos desde o recebimento na planilha (meta ' + M + ' dias; <span class="tag cr" style="margin:0">+' + M + 'd</span> = acima da meta). ' +
       '<span class="tag cr" style="margin:0">após o prazo</span> = tendência de aprovação depois do prazo final do pacote (' + atras + ' na lista). Clique numa linha para ver as observações da análise.';
+    renderMapa();
   }
+
+  // mapa de calor: nota de cada capítulo ÷ peso do capítulo (100% = capítulo completo)
+  function faixa(v) { return v == null ? 'na' : v >= 0.995 ? 'ok' : v >= 0.7 ? 'pa' : 'cr'; }
+  function cel(v, extra, tit) { return '<td class="q ' + faixa(v) + (extra || '') + '"' + (tit ? ' title="' + esc(tit) + '"' : '') + '>' + (v == null ? 'sem nota' : Math.round(v * 100) + '%') + '</td>'; }
+  function renderMapa() {
+    var L = D.bks.filter(function (b) { return doPac(b, st.pac) && D.caps[b.id] && D.caps[b.id].final != null; });
+    L.sort(function (a, b) { return D.caps[a.id].final - D.caps[b.id].final || a.empresa.localeCompare(b.empresa); });
+    var nomes = D.capitulos.map(function (c) { var p = c.split(' — '); return { n: p[0], d: p[1] || '' }; });
+    document.getElementById('mcLeg').innerHTML = '<span><i class="q ok"></i><b>Verde</b>: capítulo completo (100%)</span><span><i class="q pa"></i><b>Amarelo</b>: faltam ajustes (70% a 99%)</span><span><i class="q cr"></i><b>Vermelho</b>: muita coisa faltando (abaixo de 70%)</span><span><i class="q na"></i><b>Cinza</b>: capítulo sem nota</span>';
+    document.getElementById('mcRes').innerHTML = nomes.map(function (c, i) {
+      var cr = L.filter(function (b) { return faixa(D.caps[b.id].ader[i]) === 'cr'; }).length, pa = L.filter(function (b) { return faixa(D.caps[b.id].ader[i]) === 'pa'; }).length;
+      return '<div><b>' + c.n + ' · ' + esc(c.d) + '</b>' + (cr ? '<span style="color:var(--bad);font-weight:700">' + cr + ' vermelho' + (cr > 1 ? 's' : '') + '</span>' : '0 vermelhos') + ' · ' + pa + ' amarelo' + (pa === 1 ? '' : 's') + '</div>';
+    }).join('');
+    document.getElementById('mcNota').innerHTML = 'Cada linha é um databook que já passou por análise; cada coluna é um capítulo do databook. A porcentagem mostra quanto do capítulo foi aceito na análise (nota ÷ peso). ' +
+      'Para ser aprovado, o databook precisa chegar a <b>100%</b> na nota final. Os piores aparecem primeiro. Clique numa linha para ver o que a análise pediu para ajustar. ' + L.length + ' databook(s) com nota' + (st.pac === 't' ? '' : ' no Pacote ' + st.pac) + '.';
+    document.getElementById('tMapa').innerHTML = '<tr><th>Databook</th>' + nomes.map(function (c) { return '<th class="cp">' + c.n + '<span>' + esc(c.d) + '</span></th>'; }).join('') + '<th class="cp">Nota final<span>do databook</span></th></tr>' +
+      (L.map(function (b) {
+        var c = D.caps[b.id], ab = abertos['m' + b.id];
+        return '<tr class="clk" data-id="' + esc(b.id) + '"><td class="e">' + esc(b.empresa) + '<span class="esc">' + esc(b.escopo) + ' · ' + pacs(b) + ' · ' + esc(b.status) + '</span></td>' +
+          c.ader.map(function (v, i) { return cel(v, '', nomes[i].n + ': nota ' + p100(c.notas[i]) + ' de ' + p100(c.pesos[i]) + ' possíveis'); }).join('') + cel(c.final, ' fin') + '</tr>' +
+          (ab ? '<tr class="obs"><td colspan="7"><b>O que a análise pediu (REV ' + esc(c.rev) + (c.envio ? ', enviada em ' + dtf(c.envio) : '') + ')</b>' + esc(c.obs || 'Sem observações na planilha.') + '</td></tr>' : '');
+      }).join('') || '<tr><td class="vazio" colspan="7">Nenhum databook com nota no filtro.</td></tr>');
+  }
+  document.getElementById('tMapa').addEventListener('click', function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; var k = 'm' + tr.getAttribute('data-id'); abertos[k] = !abertos[k]; renderMapa(); });
 
   document.getElementById('fPac').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setPac(b.getAttribute('data-v')); });
   document.getElementById('pacs').addEventListener('click', function (e) { var b = e.target.closest('.pc'); if (b) setPac(st.pac === b.getAttribute('data-v') ? 't' : b.getAttribute('data-v')); });
