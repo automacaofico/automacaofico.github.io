@@ -211,6 +211,23 @@
   .ph .mini{display:flex;height:6px;border-radius:4px;overflow:hidden;margin-top:8px;background:var(--track);gap:2px;}
   .ph .mini i{display:block;height:100%;}
   .ph:not(:last-child)::after{content:'›';position:absolute;right:-10px;top:50%;transform:translateY(-50%);color:var(--ink-soft);font-size:18px;z-index:1;}
+  /* fluxograma do processo de RNC (substitui os cartões de fase) */
+  .fx{display:grid;grid-template-columns:130px minmax(0,1fr) 210px;column-gap:16px;row-gap:26px;align-items:center;}
+  .fx .lb{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);}
+  .fx .no{--c:var(--ink-soft);position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--paper));border-radius:12px;padding:12px 16px;cursor:pointer;text-align:left;font:inherit;color:inherit;}
+  .fx .no:hover{border-color:var(--c);} .fx .no.on{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent);}
+  .fx .no.p{--c:var(--c-bk);} .fx .no.e{--c:var(--c-rnc);}
+  .fx .no:not(.ult)::after{content:'';position:absolute;left:50%;bottom:-24px;height:20px;border-left:2px solid var(--ink-soft);opacity:.6;}
+  .fx .no:not(.ult)::before{content:'';position:absolute;left:calc(50% - 4px);bottom:-25px;width:6px;height:6px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg);opacity:.6;}
+  .fx .no .tt{font-weight:700;font-size:15px;color:color-mix(in srgb,var(--c) 70%,var(--ink));}
+  .fx .no .qm{font-size:12.5px;color:var(--ink-mid);}
+  .fx .no .ar{grid-column:1/2;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+  .fx .no .ar span{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--paper);border:1px solid var(--line);color:var(--ink-mid);}
+  .fx .no .ar span b{color:var(--ink);} .fx .no .ar .z{border-style:dashed;color:var(--ink-soft);}
+  .fx .no .nn{grid-column:2;grid-row:1/4;text-align:right;}
+  .fx .no .nn .n{font-size:34px;line-height:1;} .fx .no .nn .s{font-size:12px;color:var(--ink-soft);margin-top:3px;white-space:nowrap;}
+  .fx .rt{font-size:12.5px;color:var(--ink-mid);line-height:1.4;} .fx .rt b{color:var(--ink);}
+  @media (max-width:900px){ .fx{grid-template-columns:1fr;row-gap:6px;} .fx .lb{margin-top:14px;} .fx .rt:empty{display:none;} .fx .no:not(.ult)::after,.fx .no:not(.ult)::before{display:none;} }
 
   table.et{width:100%;border-collapse:collapse;font-size:13px;}
   table.et th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
@@ -380,7 +397,7 @@
 
   <h2 class="sec">RNCs em andamento por etapa</h2>
   <p class="visnota" id="flowNota"></p>
-  <div class="flow" id="flow"></div>
+  <section class="card"><div class="fx" id="flow"></div></section>
   <section class="card" style="margin-top:16px">
     <div class="ctrl" style="margin:0 0 10px"><span class="lab">Grupo responsável</span><div class="seg" id="gtab"></div></div>
     <div class="tablewrap"><table class="et" id="tabEt"></table></div>
@@ -430,12 +447,34 @@
 <script>
 (function () {
   'use strict';
-  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', probF: '', gpTodos: false, gpAbre: {}, lpac: '' };
+  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, no: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', probF: '', gpTodos: false, gpAbre: {}, lpac: '' };
   var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Execução pela Vale': '--g-execvale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
   // com quem está a RNC: V = Vale (Vale, Implantação, Engenharia, Qualidade e grupo Contratada quando a contratada é a própria VALE), C = contratada, O = OIA; Registro conta para a OIA quando ela identificou
   // grupo para exibição: Contratada com contratada VALE = execução pela própria Vale (igual aos quadros do topo)
   function grp(l) { var g = D.grupos[l[6]]; return g === 'Contratada' && D.empresas[l[7]] === 'VALE' ? 'Execução pela Vale' : g; }
   function dono(l) { var g = D.grupos[l[6]]; return g === 'Contratada' ? (D.empresas[l[7]] === 'VALE' ? 'V' : 'C') : g === 'OIA' || (g === 'Registro' && l[1]) ? 'O' : g === 'Não informado' || g == null ? 'N' : 'V'; }
+  // caixas do fluxograma (processo de tratativa de RNC da Vale); a ordem dos testes importa
+  var NOS = [
+    { lb: 'Registro', t: 'Registro e procedência', q: 'Qualidade: a NC procede?', cl: '', rt: '<b>Não procede:</b> cancelada<br><b>Revisar NC:</b> volta ao registro', re: /registro da n|procede/i },
+    { lb: 'Proposta', t: 'Propor disposição', q: 'Contratada ou Implantação (com análise de causa e plano de ação)', cl: 'p', re: /propor disp|elabora|tratativa - an/i },
+    { lb: 'Proposta', t: 'Parecer sobre a proposta', q: 'Eng · OIA · Implantação · Qualidade', cl: 'p', rt: '<b>↻ Reprovou:</b> nova proposta', re: /parecer sobre a proposta|aprova..o do plano/i },
+    { lb: 'Execução', t: 'Executar, reportar e evidenciar', q: 'Contratada ou Implantação', cl: 'e', re: /^(executar|execu..o das a|acompanhamento da execu)/i },
+    { lb: 'Avaliação', t: 'Parecer sobre a ação executada', q: 'Eng · OIA · Implantação · Qualidade', cl: 'e', rt: '<b>↻ Reprovou:</b> refaz a execução (revisar execução) ou a proposta (revisar proposta)', re: /a..o executada/i },
+    { lb: 'Eficácia', t: 'Verificação da eficácia', q: 'OIA · Implantação · Eng · Qualidade', cl: '', re: /efic/i },
+    { lb: 'Encerramento', t: 'Encerramento', q: 'Pela OIA ou pela Implantação', cl: '', re: /encerramento/i },
+    { lb: 'Outras', t: 'Outras etapas', q: 'etapa nova na base, fora do fluxo', cl: '', extra: true, re: /./ }
+  ];
+  var noCache = {};
+  function noDe(e) { if (!(e in noCache)) { var nm = D.etapas[e]; noCache[e] = NOS.findIndex(function (N) { return N.re.test(nm); }); } return noCache[e]; }
+  // área que está com a RNC: a do nome da etapa ("... - OIA", "Encerramento pela OIA"); sem área no nome, o grupo responsável
+  function areaDe(l) {
+    var nm = D.etapas[l[5]], m = nm.match(/(?:\s-\s|\bpela\s)(OIA|Implanta..o|Engenharia|Qualidade|Contratada)\s*$/i);
+    if (m) return m[1] === 'Engenharia' ? 'Eng' : m[1];
+    if (/^NC Procede/i.test(nm)) return 'Qualidade';
+    if (/^Registro da N/i.test(nm)) return 'Registro';
+    if (/^Stand By/i.test(nm)) return 'Stand by';
+    return grp(l) === 'Engenharia' ? 'Eng' : grp(l);
+  }
   function cor(g) { return 'var(' + (COR_G[g] || '--g-ni') + ')'; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -511,23 +550,26 @@
 
     nota('heroLeg', [lg('Com quem está', 'pelo grupo responsável da etapa atual. Vale = Vale, Implantação, Engenharia e Qualidade, mais as RNCs do grupo Contratada cuja contratada é a própria VALE (execução pela Vale); contratadas = Contratada; OIA = OIA (e Registro, quando a OIA identificou)'), ant ? lg('Números abaixo de cada total', 'variação contra a ' + refAnt + '. <span class="dn">Verde</span> = melhorou (mais resolvidas ou menos em andamento); <span class="up">vermelho</span> = piorou') : '']);
 
-    // fases
-    var nF = D.fases.length, fc = [], fa = [], fg = [];
-    for (var f = 0; f < nF; f++) { fc.push(0); fa.push(0); fg.push({}); }
-    A.forEach(function (l) { var f = D.faseDe[l[5]]; fc[f]++; var g = grp(l); fg[f][g] = (fg[f][g] || 0) + 1; });
-    if (Aant) Aant.forEach(function (l) { fa[D.faseDe[l[5]]]++; });
+    // fluxograma: cada etapa da base cai numa caixa do processo (pelo nome da etapa)
+    var nos = NOS.map(function () { return { n: 0, na: 0, ar: {} }; });
+    A.forEach(function (l) { var k = noDe(l[5]), o = nos[k], a = areaDe(l); o.n++; o.ar[a] = (o.ar[a] || 0) + 1; });
+    if (Aant) Aant.forEach(function (l) { nos[noDe(l[5])].na++; });
     var h = '';
-    for (f = 0; f < nF; f++) {
-      if (f === nF - 1 && !fc[f] && !fa[f]) continue;
-      var mini = Object.keys(fg[f]).sort(function (a, b) { return fg[f][b] - fg[f][a]; }).map(function (g) { return '<i title="' + esc(g) + ': ' + fg[f][g] + '" style="width:' + (100 * fg[f][g] / fc[f]) + '%;background:' + cor(g) + '"></i>'; }).join('');
-      h += '<button type="button" class="ph' + (st.fase === f ? ' on' : '') + '" data-f="' + f + '"><div class="t">' + (f + 1) + '. ' + esc(D.fases[f]) + '</div><div class="n display num">' + fmt(fc[f]) + '</div>' +
-        '<div class="s">' + (f === 0 ? '<b>RNCs novas</b> · ' : '') + pct(fc[f], A.length) + ' das em andamento</div><div class="mini">' + mini + '</div></button>';
-    }
+    NOS.forEach(function (N, k) {
+      if (N.extra && !nos[k].n && !nos[k].na) return;
+      var o = nos[k], ars = Object.keys(o.ar).sort(function (a, b) { return o.ar[b] - o.ar[a]; });
+      var chips = ars.map(function (a) { return '<span>' + esc(a) + ' <b>' + fmt(o.ar[a]) + '</b></span>'; }).join('') || '<span class="z">nenhuma RNC aqui</span>';
+      var ult = !NOS.slice(k + 1).some(function (M, j) { return !M.extra || nos[k + 1 + j].n || nos[k + 1 + j].na; });
+      h += '<div class="lb">' + N.lb + '</div>' +
+        '<button type="button" class="no ' + N.cl + (st.no === k ? ' on' : '') + (ult ? ' ult' : '') + '" data-no="' + k + '"><div class="tt">' + N.t + '</div><div class="qm">' + N.q + '</div><div class="ar">' + chips + '</div>' +
+        '<div class="nn"><div class="n display num">' + fmt(o.n) + '</div><div class="s">' + pct(o.n, A.length) + ' das em andamento</div><div class="s">' + dAnt(o.n, Aant ? o.na : null, true) + '</div></div></button>' +
+        '<div class="rt">' + (N.rt || '') + '</div>';
+    });
     $('flow').innerHTML = h;
     var gsA = []; A.forEach(function (l) { var g = grp(l); if (gsA.indexOf(g) < 0) gsA.push(g); });
     gsA.sort(function (a, b) { return Object.keys(COR_G).indexOf(a) - Object.keys(COR_G).indexOf(b); });
     nota('flowNota', [
-      lg('Cartões das fases', 'número grande = RNCs em andamento na fase; a faixa colorida embaixo mostra o grupo responsável: ' + legGrupos(gsA)),
+      lg('Fluxograma', 'caminho de uma RNC, de cima para baixo; número grande = RNCs em andamento paradas naquela caixa; etiquetas = com quem está (área no nome da etapa, como “parecer - OIA”; sem área no nome, o grupo responsável da coluna F). As etapas de ação corretiva (análise de causa, plano de ação, execução das ações) somam na caixa de proposta, de parecer ou de execução correspondente. ↻ = retornos possíveis do processo (a base não diz quantas RNCs já voltaram)'),
       lg('Quadro', '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; só a base selecionada (base de ' + D.datas[di].ref + ')'),
       lg('Grupo responsável', 'escolha um grupo acima do quadro para ver só as etapas dele (barra na cor do grupo; grupo da coluna F da base, mas as RNCs do grupo Contratada cuja contratada é a VALE aparecem como “Execução pela Vale”, como nos quadros do topo: Implantação + Engenharia + Qualidade + Vale + Execução pela Vale = Com a Vale); o filtro vale também para a lista de RNCs'),
       lg('Filtro', 'clique numa fase ou etapa para filtrar a lista de RNCs logo abaixo')]);
@@ -700,6 +742,7 @@
     // sem = filtro ignorado (para montar as opções de cada filtro considerando só os demais)
     function passa(l, sem) {
       if (st.fase >= 0 && D.faseDe[l[5]] !== st.fase) return false;
+      if (st.no >= 0 && noDe(l[5]) !== st.no) return false;
       if (sem !== 'etapa' && st.etapa >= 0 && l[5] !== st.etapa) return false;
       if (sem !== 'grupo' && st.grupo && grp(l) !== st.grupo) return false;
       if (sem !== 'emp' && st.emp && D.empresas[l[7]] !== st.emp) return false;
@@ -712,6 +755,7 @@
     var F = A.filter(function (l) { return passa(l, ''); }).sort(function (a, b) { return D.faseDe[a[5]] - D.faseDe[b[5]] || a[5] - b[5] || (a[0] < b[0] ? -1 : 1); });
     var fs = [];
     if (st.fase >= 0) fs.push(['fase', 'Fase: ' + D.fases[st.fase]]);
+    if (st.no >= 0) fs.push(['no', 'Fluxo: ' + NOS[st.no].t]);
     if (st.etapa >= 0) fs.push(['etapa', 'Etapa: ' + D.etapas[st.etapa]]);
     if (st.grupo) fs.push(['grupo', 'Grupo: ' + st.grupo]);
     if (st.emp) fs.push(['emp', 'Contratada: ' + st.emp]);
@@ -765,12 +809,12 @@
   function ligar() {
     seg('vis', 'data-v', 'vis'); seg('pac', 'data-p', 'pac'); seg('fre', 'data-f', 'fre'); seg('dat', 'data-w', 'wi', Number);
     $('gtab').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; st.grupo = b.getAttribute('data-g'); st.etapa = -1; render(); });
-    $('flow').addEventListener('click', function (ev) { var b = ev.target.closest('.ph'); if (!b) return; var f = +b.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); });
-    function porEtapa(ev) { var gz = ev.target.closest('th[data-g]'); if (gz) { var g = gz.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; st.etapa = -1; render(); irLista(); return; } var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; render(); irLista(); }
+    $('flow').addEventListener('click', function (ev) { var b = ev.target.closest('.no'); if (!b) return; var k = +b.getAttribute('data-no'); st.no = st.no === k ? -1 : k; st.fase = -1; st.etapa = -1; render(); irLista(); });
+    function porEtapa(ev) { var gz = ev.target.closest('th[data-g]'); if (gz) { var g = gz.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; st.etapa = -1; render(); irLista(); return; } var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.no = -1; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; st.no = -1; render(); irLista(); }
     $('tabEt').addEventListener('click', porEtapa);
     $('tabEmp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin'); if (!t) return; var e = t.getAttribute('data-emp'); st.emp = st.emp === e ? '' : e; render(); irLista(); });
     $('grp').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; render(); irLista(); });
-    $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'tudo') { st.fase = -1; st.etapa = -1; st.grupo = ''; st.emp = ''; st.prazo = ''; st.prob = ''; st.probF = ''; st.lpac = ''; } else if (x === 'fase') st.fase = -1; else if (x === 'etapa') st.etapa = -1; else if (x === 'prob') { st.prob = ''; st.probF = ''; } else st[x] = ''; render(); });
+    $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'tudo') { st.no = -1; st.fase = -1; st.etapa = -1; st.grupo = ''; st.emp = ''; st.prazo = ''; st.prob = ''; st.probF = ''; st.lpac = ''; } else if (x === 'fase') st.fase = -1; else if (x === 'no') st.no = -1; else if (x === 'etapa') st.etapa = -1; else if (x === 'prob') { st.prob = ''; st.probF = ''; } else st[x] = ''; render(); });
     if ($('prz')) $('prz').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-pz]'); if (!b) return; var k = b.getAttribute('data-pz'); st.prazo = st.prazo === k ? '' : k; render(); irLista(); });
     $('lista').addEventListener('click', function (ev) {
       var b = ev.target.closest('button.vd'); if (!b) return;
@@ -787,7 +831,7 @@
     })();
     $('lsSel').addEventListener('change', function (ev) {
       var s = ev.target.closest('select'); if (!s) return; var k = s.getAttribute('data-k'), v = s.value;
-      if (k === 'etapa') { st.etapa = v === '' ? -1 : +v; st.fase = -1; } else if (k === 'prob') { st.prob = v; st.probF = ''; } else st[k] = v;
+      if (k === 'etapa') { st.etapa = v === '' ? -1 : +v; st.fase = -1; st.no = -1; } else if (k === 'prob') { st.prob = v; st.probF = ''; } else st[k] = v;
       render();
     });
     $('busca').addEventListener('input', function () { st.q = this.value; lista(abertas(escopo(W[st.wi].di))); });
