@@ -398,7 +398,7 @@
   <h2 class="sec">RNCs em andamento por etapa</h2>
   <p class="visnota" id="flowNota"></p>
   <section class="card"><div class="fx" id="flow"></div></section>
-  <section class="card" style="margin-top:16px">
+  <section class="card" style="margin-top:16px;display:none" aria-hidden="true">
     <div class="ctrl" style="margin:0 0 10px"><span class="lab">Grupo responsável</span><div class="seg" id="gtab"></div></div>
     <div class="tablewrap"><table class="et" id="tabEt"></table></div>
   </section>
@@ -570,9 +570,7 @@
     gsA.sort(function (a, b) { return Object.keys(COR_G).indexOf(a) - Object.keys(COR_G).indexOf(b); });
     nota('flowNota', [
       lg('Fluxograma', 'caminho de uma RNC, de cima para baixo; número grande = RNCs em andamento paradas naquela caixa; etiquetas = com quem está (área no nome da etapa, como “parecer - OIA”; sem área no nome, o grupo responsável da coluna F). As etapas de ação corretiva (análise de causa, plano de ação, execução das ações) somam na caixa de proposta, de parecer ou de execução correspondente. ↻ = retornos possíveis do processo (a base não diz quantas RNCs já voltaram)'),
-      lg('Quadro', '<span class="li"><span class="bx" style="background:var(--blue)"></span>barra azul = RNCs em andamento na etapa</span>; só a base selecionada (base de ' + D.datas[di].ref + ')'),
-      lg('Grupo responsável', 'escolha um grupo acima do quadro para ver só as etapas dele (barra na cor do grupo; grupo da coluna F da base, mas as RNCs do grupo Contratada cuja contratada é a VALE aparecem como “Execução pela Vale”, como nos quadros do topo: Implantação + Engenharia + Qualidade + Vale + Execução pela Vale = Com a Vale); o filtro vale também para a lista de RNCs'),
-      lg('Filtro', 'clique numa fase ou etapa para filtrar a lista de RNCs logo abaixo')]);
+      lg('Filtro', 'clique numa caixa do fluxograma para filtrar a lista de RNCs logo abaixo')]);
 
     // RNCs em andamento por etapa x grupo responsável: só a base selecionada
     var ORD_G = ['Implantação', 'Engenharia', 'Qualidade', 'Vale', 'Execução pela Vale', 'Contratada', 'OIA', 'Registro', 'Não informado'];
@@ -763,21 +761,21 @@
     if (st.prazo) fs.push(['prazo', 'Prazo: ' + PZ[st.prazo]]);
     if (st.prob) fs.push(['prob', 'Grupo de problema: ' + st.prob + (st.probF === 'i' ? ' (Infra)' : st.probF === 's' ? ' (Superestrutura)' : '')]);
     $('filtros').innerHTML = fs.length ? fs.map(function (f) { return '<span class="f">' + esc(f[1]) + '<button type="button" data-x="' + f[0] + '" aria-label="Tirar filtro">×</button></span>'; }).join('') + '<button type="button" class="limpa" data-x="tudo">Limpar filtros</button>'
-      : '<span class="semf">Sem filtro: todas as RNCs em andamento da seleção acima. Use os filtros abaixo ou clique numa fase, etapa, grupo ou prazo nos quadros acima.</span>';
+      : '<span class="semf">Sem filtro: todas as RNCs em andamento da seleção acima. Use os filtros abaixo ou clique numa caixa do fluxograma ou num cartão de prazo acima.</span>';
     var MAX = 300, V = F.slice(0, MAX), U = mapa(D.datas.length - 1), info = function (l) { var u = U[l[0]]; return u && u.length > 10 ? u : l; };
     selects(A, passa);
     var refB = D.datas[W[wi].di].ref;
-    $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta de solução registrada no SGQ (coluna Proposta SGQ da base mestra)">Proposta SGQ</th><th>Ação</th>' +
+    $('lista').innerHTML = F.length ? '<thead><tr><th>RNC</th><th>Pacote</th><th>Contratada</th><th>Resumo da descrição</th><th title="Proposta de solução registrada no SGQ (coluna Proposta SGQ da base mestra)">Proposta SGQ</th>' +
       '<th class="sem atual" title="Etapa na base de ' + refB + ', a base selecionada">Etapa · base de ' + curta(refB) + '</th>' +
-      '<th>Grupo de problema</th><th>Grupo responsável</th><th>Prazo</th><th title="Solução sugerida da base mestra (coluna Solução), só para as RNCs ainda sem proposta no SGQ">Sugestão de solução</th></tr></thead><tbody>' +
+      '<th>Grupo de problema</th><th>Grupo responsável</th><th>Prazo</th><th>Ação</th><th title="Solução sugerida da base mestra (coluna Solução), só para as RNCs ainda sem proposta no SGQ">Sugestão de solução</th></tr></thead><tbody>' +
       V.map(function (l) {
         return '<tr><td class="c">' + esc(l[0]) + '</td><td>' + esc(pacLbl(l)) + '</td><td>' + esc(D.empresas[l[7]]) + '</td>' +
           '<td class="rs">' + (resumo(l) ? esc(resumo(l)) : '<span class="muted" title="Sem resumo na base mestra; mostrando o título">' + esc(info(l)[10] || '') + '</span>') + (info(l)[12] ? '<button type="button" class="vd" data-r="' + esc(l[0]) + '" aria-expanded="false">ver descrição</button>' : '') + '</td>' +
           '<td class="pp">' + (sgq(l) ? esc(sgq(l)) : '<span class="z">—</span>') + '</td>' +
-          '<td class="ac">' + (acao(l) ? esc(acao(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="sem atual">' + etapaEm(l[0], W[wi].di) + '</td>' +
           '<td>' + (prob(l) === SEMG ? '<span class="z">' + SEMG + '</span>' : esc(prob(l))) + '</td>' +
           '<td><span class="chip"><i style="background:' + cor(grp(l)) + '"></i>' + esc(grp(l)) + '</span></td><td>' + prazoTxt(l) + '</td>' +
+          '<td class="ac">' + (acao(l) ? esc(acao(l)) : '<span class="z">—</span>') + '</td>' +
           '<td class="pp sgc">' + (sug(l) ? esc(sug(l)) : '<span class="z">—</span>') + '</td></tr>' +
           (info(l)[12] ? '<tr class="desc" data-r="' + esc(l[0]) + '" hidden><td colspan="11"><b>Descrição · ' + esc(l[0]) + '</b>' + esc(info(l)[12]) + '</td></tr>' : '');
       }).join('') + '</tbody>' : '<tbody><tr><td class="vazio">Nenhuma RNC em andamento com esses filtros.</td></tr></tbody>';
