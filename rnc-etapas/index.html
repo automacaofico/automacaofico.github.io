@@ -224,7 +224,9 @@
   .fx .no .qm{font-size:12.5px;color:var(--ink-mid);}
   .fx .no .ar{grid-column:1/2;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
   .fx .no .ar span{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--paper);border:1px solid var(--line);color:var(--ink-mid);}
-  .fx .no .ar span b{color:var(--ink);} .fx .no .ar .z{border-style:dashed;color:var(--ink-soft);}
+  .fx .no .ar span b{color:var(--ink);}
+  .fx .no .ar span[data-a]{cursor:pointer;} .fx .no .ar span[data-a]:hover{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 10%,var(--paper));}
+  .fx .no .ar span.on{border-color:var(--c);background:var(--c);color:#fff;} .fx .no .ar span.on b{color:#fff;} .fx .no .ar .z{border-style:dashed;color:var(--ink-soft);}
   .fx .no .nn{grid-column:2;grid-row:1/4;text-align:right;}
   .fx .no .nn .n{font-size:34px;line-height:1;} .fx .no .nn .s{font-size:12px;color:var(--ink-soft);margin-top:3px;white-space:nowrap;}
   .fx .rt{font-size:12.5px;color:var(--ink-mid);line-height:1.4;} .fx .rt b{color:var(--ink);}
@@ -448,7 +450,7 @@
 <script>
 (function () {
   'use strict';
-  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, no: -1, etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', probF: '', gpTodos: false, gpAbre: {}, lpac: '' };
+  var D = null, st = { vis: 'oia', wi: -1, pac: 't', fre: 't', fase: -1, no: -1, area: '', etapa: -1, grupo: '', emp: '', q: '', prazo: '', estr: 'fase', prob: '', probF: '', gpTodos: false, gpAbre: {}, lpac: '' };
   var COR_G = { 'Contratada': '--g-contratada', 'OIA': '--g-oia', 'Implantação': '--g-implantacao', 'Vale': '--g-vale', 'Execução pela Vale': '--g-execvale', 'Qualidade': '--g-qualidade', 'Engenharia': '--g-engenharia', 'Registro': '--g-registro', 'Não informado': '--g-ni' };
   // com quem está a RNC: V = Vale (Vale, Implantação, Engenharia, Qualidade e grupo Contratada quando a contratada é a própria VALE), C = contratada, O = OIA; Registro conta para a OIA quando ela identificou
   // grupo para exibição: Contratada com contratada VALE = execução pela própria Vale (igual aos quadros do topo)
@@ -559,7 +561,7 @@
     NOS.forEach(function (N, k) {
       if (N.extra && !nos[k].n && !nos[k].na) return;
       var o = nos[k], ars = Object.keys(o.ar).sort(function (a, b) { return o.ar[b] - o.ar[a]; });
-      var chips = ars.map(function (a) { return '<span>' + esc(a) + ' <b>' + fmt(o.ar[a]) + '</b></span>'; }).join('') || '<span class="z">nenhuma RNC aqui</span>';
+      var chips = ars.map(function (a) { return '<span data-a="' + esc(a) + '"' + (st.no === k && st.area === a ? ' class="on"' : '') + ' title="Ver na lista as RNCs desta etapa com ' + esc(a) + '">' + esc(a) + ' <b>' + fmt(o.ar[a]) + '</b></span>'; }).join('') || '<span class="z">nenhuma RNC aqui</span>';
       var ult = !NOS.slice(k + 1).some(function (M, j) { return !M.extra || nos[k + 1 + j].n || nos[k + 1 + j].na; });
       h += '<div class="lb">' + N.lb + '</div>' +
         '<button type="button" class="no ' + N.cl + (st.no === k ? ' on' : '') + (ult ? ' ult' : '') + '" data-no="' + k + '"><div class="tt">' + N.t + '</div><div class="qm">' + N.q + '</div><div class="ar">' + chips + '</div>' +
@@ -743,6 +745,7 @@
     function passa(l, sem) {
       if (st.fase >= 0 && D.faseDe[l[5]] !== st.fase) return false;
       if (st.no >= 0 && noDe(l[5]) !== st.no) return false;
+      if (st.no >= 0 && st.area && areaDe(l) !== st.area) return false;
       if (sem !== 'etapa' && st.etapa >= 0 && l[5] !== st.etapa) return false;
       if (sem !== 'grupo' && st.grupo && grp(l) !== st.grupo) return false;
       if (sem !== 'emp' && st.emp && D.empresas[l[7]] !== st.emp) return false;
@@ -755,7 +758,7 @@
     var F = A.filter(function (l) { return passa(l, ''); }).sort(function (a, b) { return D.faseDe[a[5]] - D.faseDe[b[5]] || a[5] - b[5] || (a[0] < b[0] ? -1 : 1); });
     var fs = [];
     if (st.fase >= 0) fs.push(['fase', 'Fase: ' + D.fases[st.fase]]);
-    if (st.no >= 0) fs.push(['no', 'Fluxo: ' + NOS[st.no].t]);
+    if (st.no >= 0) fs.push(['no', 'Fluxo: ' + NOS[st.no].t + (st.area ? ' · ' + st.area : '')]);
     if (st.etapa >= 0) fs.push(['etapa', 'Etapa: ' + D.etapas[st.etapa]]);
     if (st.grupo) fs.push(['grupo', 'Grupo: ' + st.grupo]);
     if (st.emp) fs.push(['emp', 'Contratada: ' + st.emp]);
@@ -809,12 +812,15 @@
   function ligar() {
     seg('vis', 'data-v', 'vis'); seg('pac', 'data-p', 'pac'); seg('fre', 'data-f', 'fre'); seg('dat', 'data-w', 'wi', Number);
     $('gtab').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; st.grupo = b.getAttribute('data-g'); st.etapa = -1; render(); });
-    $('flow').addEventListener('click', function (ev) { var b = ev.target.closest('.no'); if (!b) return; var k = +b.getAttribute('data-no'); st.no = st.no === k ? -1 : k; st.fase = -1; st.etapa = -1; render(); irLista(); });
+    $('flow').addEventListener('click', function (ev) { var b = ev.target.closest('.no'); if (!b) return; var k = +b.getAttribute('data-no'), ch = ev.target.closest('span[data-a]');
+      // clique numa área (ex.: "Qualidade 1"): filtra a caixa + área e vai direto para a lista
+      if (ch) { var a = ch.getAttribute('data-a'); if (st.no === k && st.area === a) { st.area = ''; } else { st.no = k; st.area = a; } st.fase = -1; st.etapa = -1; render(); irLista(true); return; }
+      st.no = st.no === k ? -1 : k; st.area = ''; st.fase = -1; st.etapa = -1; render(); irLista(); });
     function porEtapa(ev) { var gz = ev.target.closest('th[data-g]'); if (gz) { var g = gz.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; st.etapa = -1; render(); irLista(); return; } var fz = ev.target.closest('tr.fase[data-f]'); if (fz) { var f = +fz.getAttribute('data-f'); st.fase = st.fase === f ? -1 : f; st.no = -1; st.etapa = -1; render(); irLista(); return; } var t = ev.target.closest('tr.lin'); if (!t) return; var e = +t.getAttribute('data-e'); st.etapa = st.etapa === e ? -1 : e; st.fase = -1; st.no = -1; render(); irLista(); }
     $('tabEt').addEventListener('click', porEtapa);
     $('tabEmp').addEventListener('click', function (ev) { var t = ev.target.closest('tr.lin'); if (!t) return; var e = t.getAttribute('data-emp'); st.emp = st.emp === e ? '' : e; render(); irLista(); });
     $('grp').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var g = b.getAttribute('data-g'); st.grupo = st.grupo === g ? '' : g; render(); irLista(); });
-    $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'tudo') { st.no = -1; st.fase = -1; st.etapa = -1; st.grupo = ''; st.emp = ''; st.prazo = ''; st.prob = ''; st.probF = ''; st.lpac = ''; } else if (x === 'fase') st.fase = -1; else if (x === 'no') st.no = -1; else if (x === 'etapa') st.etapa = -1; else if (x === 'prob') { st.prob = ''; st.probF = ''; } else st[x] = ''; render(); });
+    $('filtros').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var x = b.getAttribute('data-x'); if (x === 'tudo') { st.no = -1; st.area = ''; st.fase = -1; st.etapa = -1; st.grupo = ''; st.emp = ''; st.prazo = ''; st.prob = ''; st.probF = ''; st.lpac = ''; } else if (x === 'fase') st.fase = -1; else if (x === 'no') { st.no = -1; st.area = ''; } else if (x === 'etapa') st.etapa = -1; else if (x === 'prob') { st.prob = ''; st.probF = ''; } else st[x] = ''; render(); });
     if ($('prz')) $('prz').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-pz]'); if (!b) return; var k = b.getAttribute('data-pz'); st.prazo = st.prazo === k ? '' : k; render(); irLista(); });
     $('lista').addEventListener('click', function (ev) {
       var b = ev.target.closest('button.vd'); if (!b) return;
@@ -836,7 +842,7 @@
     });
     $('busca').addEventListener('input', function () { st.q = this.value; lista(abertas(escopo(W[st.wi].di))); });
   }
-  function irLista() { var el = $('lista'); if (el && el.getBoundingClientRect().top > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function irLista(sempre) { var el = $('lista'); if (!el) return; var alvo = el.closest('section') || el; for (var p = alvo.previousElementSibling, i = 0; p && i < 3; p = p.previousElementSibling, i++) if (/^H[23]$/.test(p.tagName)) { alvo = p; break; } if (sempre || el.getBoundingClientRect().top > window.innerHeight) window.scrollTo({ top: alvo.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }); }
 
   fetch('dados.json?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
     D = d; semanas(); st.wi = W.length - 1;
