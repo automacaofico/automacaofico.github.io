@@ -127,6 +127,23 @@
   .wrap{max-width:1240px;} .band-inner,.back{max-width:1240px;}
   table.t td.e{min-width:170px;}
   @media (max-width:760px){ .hero2,.grid2{grid-template-columns:1fr;} .wrap{padding:22px 16px 24px;} .band{padding:24px 16px 30px;} }
+  .pacs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .pc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper);cursor:pointer;text-align:left;font:inherit;color:inherit;}
+  .pc:hover{border-color:var(--c-bk);} .pc.on{border-color:var(--c-bk);box-shadow:0 0 0 2px color-mix(in srgb,var(--c-bk) 30%,transparent);}
+  .pc .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-mid);display:flex;justify-content:space-between;gap:8px;}
+  .pc .t span{font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink-soft);}
+  .pc .v{font-size:30px;line-height:1.1;margin-top:6px;} .pc .v small{font-size:15px;color:var(--ink-soft);font-family:inherit;}
+  .pc .d{font-size:12px;color:var(--ink-soft);margin:2px 0 8px;}
+  .fases{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .fs{position:relative;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px 14px;background:var(--paper);cursor:pointer;text-align:left;font:inherit;color:inherit;}
+  .fs:hover{border-color:var(--c);} .fs.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent);border-color:var(--c);}
+  .fs:not(:last-child)::after{content:'›';position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--ink-soft);font-size:20px;}
+  .fs .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-mid);}
+  .fs .n{font-size:34px;line-height:1.1;margin-top:4px;} .fs .d{font-size:12px;color:var(--ink-soft);}
+  table.t tr.ok td{color:var(--ink-soft);}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;margin-left:6px;white-space:nowrap;}
+  .tag.cr{background:var(--bad-bg);color:var(--bad);}
+  @media (max-width:760px){ .pacs,.fases{grid-template-columns:1fr;} .fs::after{display:none;} }
 </style>
 </head>
 <body>
@@ -138,7 +155,7 @@
     <div class="band-text">
       <p class="kicker">Ferrovia de Integração Centro-Oeste</p>
       <h1 class="display">Databooks</h1>
-      <p>Regional 1 · Pacotes 1 a 3. Status dos databooks (BK), prazos de análise e aderência por capítulo, a partir da planilha STATUS - BK.</p>
+      <p>Regional 1 · Pacotes 1 a 3. Quantos databooks estão aprovados, quais ainda faltam e em que fase cada um está, a partir da planilha STATUS - BK.</p>
     </div>
   </div>
 </div>
@@ -148,10 +165,6 @@
     <span class="lab">Pacote</span><div class="seg" id="fPac">
       <button type="button" data-v="t" class="on">Todos</button><button type="button" data-v="1">Pacote 1</button><button type="button" data-v="2">Pacote 2</button><button type="button" data-v="3">Pacote 3</button>
     </div>
-    <span class="lab">Frente</span><div class="seg" id="fFre">
-      <button type="button" data-v="t" class="on">Todas</button><button type="button" data-v="Infraestrutura">Infraestrutura</button><button type="button" data-v="Superestrutura">Superestrutura</button>
-    </div>
-    <span class="lab">Empresa</span><select id="fEmp" aria-label="Empresa"><option value="">Todas</option></select>
   </div>
 
   <section class="card hero2" aria-live="polite">
@@ -164,55 +177,17 @@
     </div>
     <div>
       <div class="kpis" id="kpis"></div>
-      <div class="stack" id="stack" style="margin-top:14px"></div>
-      <div class="lgd" id="lgd"></div>
+      <div class="pacs" id="pacs" style="margin-top:14px"></div>
       <p class="sub" id="heroSub">Carregando dados…</p>
     </div>
   </section>
 
-  <div id="secPac">
-    <h2 class="sec">Status por pacote</h2>
-    <section class="card"><div class="tablewrap"><table class="t" id="tPac"></table></div></section>
-  </div>
+  <h2 class="sec">Pendentes de aprovação por fase</h2>
+  <div class="fases" id="fases"></div>
 
-  <h2 class="sec">Status por empresa</h2>
-  <section class="card"><div class="tablewrap"><table class="t" id="tEmp"></table></div></section>
-
-  <h2 class="sec">Prazos — databooks em tratamento ou em análise</h2>
-  <p class="visnota" id="przNota"></p>
-  <div class="kpis" id="kPrz"></div>
-  <section class="card" style="margin-top:16px">
-    <h3 style="margin:0 0 10px;font-size:15px">Ranking de empresas pelo ponto crítico</h3>
-    <div class="tablewrap"><table class="t" id="tRank"></table></div>
-  </section>
-  <section class="card" style="margin-top:16px">
-    <h3 style="margin:0 0 4px;font-size:15px">Databooks pendentes (maior tempo primeiro)</h3>
-    <p class="visnota" style="margin-bottom:10px">Dias corridos desde o recebimento até a data da planilha; a linha vertical marca a meta.</p>
-    <div class="tablewrap"><table class="t" id="tPend"></table></div>
-  </section>
-
-  <h2 class="sec">Previsão de aprovação x prazo final do pacote</h2>
-  <p class="visnota" id="prevNota"></p>
-  <div class="grid2">
-    <section class="card"><h3 style="margin:0 0 10px;font-size:15px">Databooks não aprovados por mês da tendência de aprovação</h3><div id="meses"></div><div class="lgd" id="lgdMes"></div></section>
-    <section class="card"><h3 style="margin:0 0 10px;font-size:15px">Situação frente ao prazo final</h3><div class="kpis" id="kPrev"></div></section>
-  </div>
-  <section class="card" style="margin-top:16px"><div class="tablewrap"><table class="t" id="tPrev"></table></div></section>
-
-  <h2 class="sec">Capítulos — resultado das análises</h2>
-  <p class="visnota" id="capNota"></p>
-  <div class="kpis" id="kCap"></div>
-  <section class="card" style="margin-top:16px">
-    <h3 style="margin:0 0 10px;font-size:15px">Aderência por capítulo</h3>
-    <div class="escala" id="escala1"></div>
-    <div class="tablewrap"><table class="t" id="tCap"></table></div>
-  </section>
-  <section class="card" style="margin-top:16px">
-    <h3 style="margin:0 0 4px;font-size:15px">Mapa de calor por databook — o que precisa ajustar</h3>
-    <p class="visnota" style="margin-bottom:10px">Aderência de cada capítulo (nota ÷ peso), menor nota final primeiro. Clique na linha para ver as observações da análise.</p>
-    <div class="escala" id="escala2"></div>
-    <div class="tablewrap"><table class="t" id="tHeat"></table></div>
-  </section>
+  <h2 class="sec">Databooks pendentes de aprovação</h2>
+  <p class="visnota" id="lsNota"></p>
+  <section class="card"><div class="tablewrap"><table class="t" id="tPend"></table></div></section>
 
   <p class="foot" id="foot"></p>
 </div>
@@ -221,194 +196,85 @@
 <script>
 (function () {
   'use strict';
-  var D = null, st = { pac: 't', fre: 't', emp: '' }, abertos = {};
-  var ST = [
-    { k: 'Aprovado', c: 'var(--s-ap)', cls: 'ap', nome: 'Aprovados' },
-    { k: 'an', c: 'var(--s-an)', cls: 'an', nome: 'Em análise (OIA / Vale)' },
-    { k: 'Em tratamento', c: 'var(--s-tr)', cls: 'tr', nome: 'Em tratamento' },
-    { k: 'Em desenvolvimento', c: 'var(--s-de)', cls: 'de', nome: 'Em desenvolvimento' }
+  var D = null, st = { pac: 't', fase: '' }, abertos = {};
+  // fases de um databook até a aprovação (coluna Status BK)
+  var FASES = [
+    { k: 'Em desenvolvimento', c: 'var(--s-de)', cls: 'de', d: 'contratada ainda não submeteu' },
+    { k: 'Em tratamento', c: 'var(--s-tr)', cls: 'tr', d: 'devolvido à contratada para correção' },
+    { k: 'Em análise OIA', c: 'var(--s-an)', cls: 'an', d: 'OIA analisando' },
+    { k: 'Em análise Vale', c: 'var(--navy)', cls: 'an', d: 'Vale analisando' }
   ];
-  var CAPC = ['Cap. I', 'Cap. II', 'Cap. III', 'Cap. IV', 'Cap. V'];
-  function grp(s) { return /an[aá]lise/i.test(s) ? 'an' : s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fmt(n) { return n == null || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 0 }); }
   function pct(a, b) { return b ? (100 * a / b).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '%' : '—'; }
   function p100(v) { return v == null ? '—' : Math.round(v * 100) + '%'; }
   function dtf(s) { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return s ? esc(s) : '—'; var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
-  function dias(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
   function pacs(b) { return b.pacotes.map(function (p) { return 'P' + p; }).join(', '); }
-  function pill(s) { var g = ST.filter(function (x) { return x.k === grp(s); })[0]; return '<span class="pill ' + (g ? g.cls : 'de') + '">' + esc(s || 'sem status') + '</span>'; }
-  function media(L) { return L.length ? L.reduce(function (a, b) { return a + b; }, 0) / L.length : null; }
-  function heat(v) {
-    if (v == null) return '';
-    var h = v <= .5 ? 0 : v < .7 ? (v - .5) / .2 * 40 : 40 + (Math.min(v, 1) - .7) / .3 * 100;
-    return 'background:hsla(' + h.toFixed(0) + ',72%,48%,.30)';
-  }
+  function faseDe(b) { for (var i = 0; i < FASES.length; i++) if (FASES[i].k === b.status) return i; return /an[aá]lise/i.test(b.status) ? 2 : 0; }
+  function pill(b) { var f = FASES[faseDe(b)]; return '<span class="pill ' + f.cls + '">' + esc(b.status || 'sem status') + '</span>'; }
   function prazoPac(p) { var P = window.FICO_PRAZOS && window.FICO_PRAZOS.pacotes['PCT ' + p]; if (!P) return null; var x = P.data.split('/'); return { txt: P.txt, iso: x[2] + '-' + x[1] + '-' + x[0] }; }
-  function filtra() {
-    return D.bks.filter(function (b) {
-      return (st.pac === 't' || b.pacotes.indexOf(+st.pac) >= 0) && (st.fre === 't' || b.disciplina === st.fre) && (!st.emp || b.empresa === st.emp);
-    });
+  function prazoBk(b) { var ps = b.pacotes.map(prazoPac).filter(Boolean).sort(function (x, y) { return x.iso < y.iso ? -1 : 1; }); return ps[0] || null; }
+  function doPac(b, p) { return p === 't' || b.pacotes.indexOf(+p) >= 0; }
+  function stack(L) {
+    var n = L.length, ap = L.filter(function (b) { return b.status === 'Aprovado'; }).length;
+    return '<div class="stack" style="height:8px">' + (ap ? '<i style="width:' + (100 * ap / n) + '%;background:var(--s-ap)"></i>' : '') +
+      FASES.map(function (f, i) { var k = L.filter(function (b) { return b.status !== 'Aprovado' && faseDe(b) === i; }).length; return k ? '<i style="width:' + (100 * k / n) + '%;background:' + f.c + '" title="' + f.k + ': ' + k + '"></i>' : ''; }).join('') + '</div>';
   }
-  function conta(L) { var c = { tot: L.length, Aprovado: 0, an: 0, 'Em tratamento': 0, 'Em desenvolvimento': 0, sem: 0 }; L.forEach(function (b) { var g = grp(b.status); if (g in c) c[g]++; else c.sem++; }); return c; }
-  function stackHtml(c, h) {
-    return '<div class="stack"' + (h ? ' style="height:' + h + 'px"' : '') + '>' + ST.map(function (s) { return c[s.k] ? '<i style="width:' + (100 * c[s.k] / c.tot) + '%;background:' + s.c + '" title="' + s.nome + ': ' + c[s.k] + '"></i>' : ''; }).join('') + '</div>';
-  }
-  var PEND = function (b) { return b.status === 'Em tratamento' || /an[aá]lise/i.test(b.status); };
 
   function render() {
-    var L = filtra(), c = conta(L);
-    // hero
-    var pa = c.tot ? c.Aprovado / c.tot : 0;
-    document.getElementById('gPct').textContent = c.tot ? Math.round(pa * 1000) / 10 + '%' : '—';
+    var L = D.bks.filter(function (b) { return doPac(b, st.pac); });
+    var ap = L.filter(function (b) { return b.status === 'Aprovado'; }).length, P = L.filter(function (b) { return b.status !== 'Aprovado'; });
+    var pa = L.length ? ap / L.length : 0;
+    document.getElementById('gPct').textContent = L.length ? (Math.round(pa * 1000) / 10).toLocaleString('pt-BR') + '%' : '—';
     document.getElementById('gVal').style.strokeDashoffset = String(540.35 * (1 - pa));
-    document.getElementById('kpis').innerHTML = [['Databooks', c.tot, 'Regional 1, no filtro', 'var(--c-bk)'], ['Aprovados', c.Aprovado, pct(c.Aprovado, c.tot), 'var(--s-ap)'], ['Em análise', c.an, 'OIA / Vale', 'var(--s-an)'], ['Em tratamento', c['Em tratamento'], 'devolvidos à contratada', 'var(--s-tr)'], ['Em desenvolvimento', c['Em desenvolvimento'], 'não submetidos', 'var(--s-de)']].map(function (k) {
-      return '<div class="kpi" style="border-top-color:' + k[3] + '"><div class="k">' + k[0] + '</div><div class="v display num">' + fmt(k[1]) + '</div><div class="d">' + k[2] + '</div></div>';
+    var pz = st.pac !== 't' ? prazoPac(st.pac) : null;
+    document.getElementById('kpis').innerHTML = [
+      ['Databooks', L.length, st.pac === 't' ? 'Pacotes 1 a 3, cada um uma vez' : 'Pacote ' + st.pac + (pz ? ' · prazo final ' + pz.txt : ''), 'var(--c-bk)'],
+      ['Aprovados', ap, pct(ap, L.length), 'var(--s-ap)'],
+      ['Pendentes de aprovação', P.length, pct(P.length, L.length) + ' · fases abaixo', 'var(--s-tr)']
+    ].map(function (k) { return '<div class="kpi" style="border-top-color:' + k[3] + '"><div class="k">' + k[0] + '</div><div class="v display num">' + fmt(k[1]) + '</div><div class="d">' + k[2] + '</div></div>'; }).join('');
+    document.getElementById('pacs').innerHTML = [1, 2, 3].map(function (p) {
+      var X = D.bks.filter(function (b) { return doPac(b, p); }), a = X.filter(function (b) { return b.status === 'Aprovado'; }).length, z = prazoPac(p);
+      return '<button type="button" class="pc' + (st.pac === String(p) ? ' on' : '') + '" data-v="' + p + '"><div class="t">Pacote ' + p + (z ? '<span>prazo ' + z.txt + '</span>' : '') + '</div>' +
+        '<div class="v display num">' + pct(a, X.length) + '</div><div class="d">' + a + ' de ' + X.length + ' aprovados · ' + (X.length - a) + ' pendentes</div>' + stack(X) + '</button>';
     }).join('');
-    document.getElementById('stack').outerHTML = stackHtml(c).replace('<div class="stack"', '<div class="stack" id="stack" style="margin-top:14px"');
-    document.getElementById('lgd').innerHTML = ST.map(function (s) { return '<span><i class="sw" style="background:' + s.c + '"></i>' + s.nome + '</span>'; }).join('');
-    var linhas = 0, aprL = 0; L.forEach(function (b) { var n = st.pac === 't' ? b.pacotes.length : 1; linhas += n; if (b.status === 'Aprovado') aprL += n; });
-    document.getElementById('heroSub').innerHTML = 'Planilha de <b>' + dtf(D.dataRef) + '</b>. Cada databook conta uma vez (pelo Nº BK), como no Avanço para certificação. ' +
-      (st.pac === 't' ? 'Contando uma linha por databook e pacote, como no painel da planilha: <b>' + fmt(aprL) + ' de ' + fmt(linhas) + '</b> (' + pct(aprL, linhas) + ').' : 'No filtro de pacote entram os databooks comuns a outros pacotes.');
+    document.getElementById('heroSub').innerHTML = 'Planilha de <b>' + dtf(D.dataRef) + '</b>. Cada databook conta uma vez pelo Nº BK, como no Avanço para certificação; no cartão de cada pacote entram também os comuns a outros pacotes. Clique num pacote para filtrar.';
 
-    // por pacote
-    document.getElementById('secPac').style.display = st.pac === 't' ? '' : 'none';
-    var cab = '<tr><th></th><th class="n">Databooks</th><th class="n">Aprovados</th><th class="n">Em análise</th><th class="n">Em tratamento</th><th class="n">Em desenv.</th><th>Distribuição</th><th class="n">% aprovado</th>';
-    var lin = function (nome, sub, L2) { var k = conta(L2); return '<tr><td class="e">' + nome + (sub ? '<div style="font-size:11.5px;font-weight:400;color:var(--ink-soft)">' + sub + '</div>' : '') + '</td><td class="n">' + k.tot + '</td><td class="n">' + k.Aprovado + '</td><td class="n">' + k.an + '</td><td class="n">' + k['Em tratamento'] + '</td><td class="n">' + k['Em desenvolvimento'] + '</td><td class="barc">' + stackHtml(k, 10) + '</td><td class="n"><b>' + pct(k.Aprovado, k.tot) + '</b></td>'; };
-    var base = D.bks.filter(function (b) { return (st.fre === 't' || b.disciplina === st.fre) && (!st.emp || b.empresa === st.emp); });
-    document.getElementById('tPac').innerHTML = cab + '</tr>' + [1, 2, 3].map(function (p) { var pz = prazoPac(p); return lin('Pacote ' + p, pz ? 'prazo final ' + pz.txt : '', base.filter(function (b) { return b.pacotes.indexOf(p) >= 0; })) + '</tr>'; }).join('') +
-      lin('Total (cada databook uma vez)', '', base).replace('<tr>', '<tr class="tot">') + '</tr>';
+    // fases dos pendentes
+    document.getElementById('fases').innerHTML = FASES.map(function (f, i) {
+      var k = P.filter(function (b) { return faseDe(b) === i; }).length;
+      return '<button type="button" class="fs' + (st.fase === f.k ? ' on' : '') + '" style="--c:' + f.c + '" data-f="' + esc(f.k) + '"><div class="t">' + f.k + '</div><div class="n display num">' + fmt(k) + '</div><div class="d">' + f.d + '</div></button>';
+    }).join('');
 
-    // por empresa
-    var E = {}; L.forEach(function (b) { (E[b.empresa] = E[b.empresa] || []).push(b); });
-    var emps = Object.keys(E).sort(function (a, b) { var x = conta(E[a]), y = conta(E[b]); return (y.tot - y.Aprovado) - (x.tot - x.Aprovado) || y.tot - x.tot || a.localeCompare(b); });
-    document.getElementById('tEmp').innerHTML = cab.replace('<th></th>', '<th>Empresa</th>') + '<th>Frente</th></tr>' + emps.map(function (e) {
-      var fr = {}; E[e].forEach(function (b) { fr[b.disciplina] = 1; });
-      return lin(esc(e), '', E[e]) + '<td style="font-size:12px">' + Object.keys(fr).join(', ') + '</td></tr>';
-    }).join('') || '<tr><td class="vazio" colspan="9">Nenhum databook no filtro.</td></tr>';
-
-    renderPrazos(L); renderPrev(L); renderCaps(L);
+    // lista
+    var M = D.metaDias, Lf = P.filter(function (b) { return !st.fase || b.status === st.fase; });
+    Lf.sort(function (a, b) { return faseDe(a) - faseDe(b) || (b.dias == null ? -1 : b.dias) - (a.dias == null ? -1 : a.dias) || a.empresa.localeCompare(b.empresa); });
+    var atras = 0;
+    document.getElementById('tPend').innerHTML = '<tr><th>Empresa</th><th>Escopo</th><th>Pacotes</th><th>Fase</th><th class="n">Dias na fase</th><th>Tendência de aprovação</th><th class="n">Nota da análise</th></tr>' +
+      (Lf.map(function (b) {
+        var cri = b.dias != null && b.dias > M && b.status !== 'Em desenvolvimento', z = prazoBk(b), t = /^\d{4}-\d{2}-\d{2}$/.test(b.tendencia || '') ? b.tendencia : null;
+        var depois = z && t && t > z.iso; if (depois) atras++;
+        var c = D.caps[b.id], ab = abertos[b.id];
+        return '<tr class="clk" data-id="' + esc(b.id) + '"><td class="e">' + esc(b.empresa) + '</td><td style="min-width:220px">' + esc(b.escopo) + '</td><td>' + pacs(b) + '</td><td>' + pill(b) + '</td>' +
+          '<td class="n">' + (b.status === 'Em desenvolvimento' ? '<span style="color:var(--ink-soft)">—</span>' : '<b>' + fmt(b.dias) + '</b>' + (cri ? '<span class="tag cr">+' + M + 'd</span>' : '')) + '</td>' +
+          '<td>' + (t ? dtf(t) : '<span style="color:var(--ink-soft)">' + (b.tendencia ? esc(b.tendencia) + ' (inválida)' : 'sem data') + '</span>') + (depois ? '<span class="tag cr">após o prazo ' + z.txt + '</span>' : '') + '</td>' +
+          '<td class="n">' + (c && c.final != null ? p100(c.final) : '—') + '</td></tr>' +
+          (ab ? '<tr class="obs"><td colspan="7"><b>' + (c ? 'Observações da análise (REV ' + esc(c.rev) + (c.envio ? ', enviada em ' + dtf(c.envio) : '') + ')' + (c.criticos ? ' · capítulo(s) crítico(s): ' + esc(c.criticos) : '') : 'Comentários da planilha') + '</b>' +
+            esc((c && c.obs) || b.comentario || b.obs || 'Sem observações na planilha.') + '</td></tr>' : '');
+      }).join('') || '<tr><td class="vazio" colspan="7">Nenhum databook pendente no filtro.</td></tr>');
+    document.getElementById('lsNota').innerHTML = fmt(Lf.length) + ' databook(s)' + (st.fase ? ' em <b>' + esc(st.fase) + '</b> (clique na fase de novo para ver todos)' : '') + '. Dias na fase = dias corridos desde o recebimento na planilha (meta ' + M + ' dias; <span class="tag cr" style="margin:0">+' + M + 'd</span> = acima da meta). ' +
+      '<span class="tag cr" style="margin:0">após o prazo</span> = tendência de aprovação depois do prazo final do pacote (' + atras + ' na lista). Clique numa linha para ver as observações da análise.';
   }
 
-  function renderPrazos(L) {
-    var M = D.metaDias, P = L.filter(PEND), cr = P.filter(function (b) { return b.dias != null && b.dias > M; });
-    var ap = L.filter(function (b) { return b.status === 'Aprovado' && b.diasAprov != null && b.diasAprov >= 0; });
-    var md = media(P.filter(function (b) { return b.dias != null; }).map(function (b) { return b.dias; }));
-    var mApr = media(ap.map(function (b) { return b.diasAprov; }));
-    document.getElementById('przNota').innerHTML = 'Pendência = databook em tratamento ou em análise. Crítico = mais de <b>' + M + ' dias</b> corridos desde o recebimento (meta da planilha). Tempo de aprovação = coluna "Dias para aprovação" dos aprovados.';
-    var Ec = {}; P.forEach(function (b) { (Ec[b.empresa] = Ec[b.empresa] || []).push(b); });
-    var top = Object.keys(Ec).sort(function (a, b) { var ca = Ec[a].filter(function (x) { return x.dias > M; }).length, cb = Ec[b].filter(function (x) { return x.dias > M; }).length; return cb - ca || Ec[b].length - Ec[a].length; })[0];
-    document.getElementById('kPrz').innerHTML = [
-      ['Pendentes', fmt(P.length), 'em tratamento / em análise', ''],
-      ['Críticos', fmt(cr.length), 'acima de ' + M + ' dias', cr.length ? 'alerta' : ''],
-      ['% crítico', pct(cr.length, P.length), 'críticos ÷ pendentes', ''],
-      ['Média dias pendentes', md == null ? '—' : fmt(md), 'meta: até ' + M + ' dias', md > M ? 'alerta' : ''],
-      ['Tempo médio de aprovação', mApr == null ? '—' : fmt(mApr), 'dias · base ' + ap.length + ' aprovados', ''],
-      ['Empresa mais crítica', top ? esc(top) : '—', top ? Ec[top].filter(function (x) { return x.dias > M; }).length + ' acima da meta' : '', '']
-    ].map(function (k) { return '<div class="kpi ' + k[3] + '"><div class="k">' + k[0] + '</div><div class="v display num"' + (k[0] === 'Empresa mais crítica' ? ' style="font-size:20px;line-height:1.25"' : '') + '>' + k[1] + '</div><div class="d">' + k[2] + '</div></div>'; }).join('');
-    document.getElementById('tRank').innerHTML = '<tr><th>Empresa</th><th class="n">Pendentes</th><th class="n">Em tratamento</th><th class="n">Em análise</th><th class="n">Críticos</th><th class="n">% crítico</th><th class="n">Média dias</th><th class="n">Máx. dias</th><th>Situação</th></tr>' +
-      (Object.keys(Ec).sort(function (a, b) { var ca = Ec[a].filter(function (x) { return x.dias > M; }).length, cb = Ec[b].filter(function (x) { return x.dias > M; }).length; return cb - ca || Ec[b].length - Ec[a].length; }).map(function (e) {
-        var X = Ec[e], k = X.filter(function (x) { return x.dias > M; }).length, d = X.filter(function (x) { return x.dias != null; }).map(function (x) { return x.dias; });
-        return '<tr><td class="e">' + esc(e) + '</td><td class="n">' + X.length + '</td><td class="n">' + X.filter(function (x) { return x.status === 'Em tratamento'; }).length + '</td><td class="n">' + X.filter(function (x) { return /an[aá]lise/i.test(x.status); }).length + '</td><td class="n">' + k + '</td><td class="n">' + pct(k, X.length) + '</td><td class="n">' + fmt(media(d)) + '</td><td class="n">' + (d.length ? fmt(Math.max.apply(null, d)) : '—') + '</td><td>' + (k ? '<span class="pill cr">Crítico</span>' : '<span class="pill ok">No prazo</span>') + '</td></tr>';
-      }).join('') || '<tr><td class="vazio" colspan="9">Nenhum databook pendente no filtro.</td></tr>');
-    var mx = Math.max.apply(null, [M * 1.5].concat(P.map(function (b) { return b.dias || 0; })));
-    document.getElementById('tPend').innerHTML = '<tr><th>Escopo</th><th>Empresa</th><th>Nº BK</th><th>Pacotes</th><th>Fase</th><th>Recebimento</th><th class="n">Dias</th><th>Tempo x meta</th><th>Situação</th><th>Comentário</th></tr>' +
-      (P.slice().sort(function (a, b) { return (b.dias || -1) - (a.dias || -1); }).map(function (b) {
-        var cri = b.dias != null && b.dias > M;
-        return '<tr><td class="e">' + esc(b.escopo) + '</td><td>' + esc(b.empresa) + '</td><td class="c">' + esc(b.bk || '—') + '</td><td>' + pacs(b) + '</td><td>' + pill(b.status) + '</td><td>' + dtf(b.recebimento) + '</td><td class="n"><b>' + fmt(b.dias) + '</b></td>' +
-          '<td><div class="dbar" title="' + fmt(b.dias) + ' dias (meta ' + M + ')"><i style="width:' + (100 * Math.min(b.dias || 0, mx) / mx) + '%;background:' + (cri ? 'var(--bad)' : 'var(--good)') + '"></i><b style="left:' + (100 * M / mx) + '%"></b></div></td>' +
-          '<td>' + (b.dias == null ? '<span class="pill de">Sem recebimento</span>' : cri ? '<span class="pill cr">Crítico</span>' : '<span class="pill ok">No prazo</span>') + '</td><td style="font-size:12px;min-width:200px">' + esc(b.comentario || b.obs) + '</td></tr>';
-      }).join('') || '<tr><td class="vazio" colspan="10">Nenhum databook pendente no filtro.</td></tr>');
-  }
-
-  function renderPrev(L) {
-    var N = L.filter(function (b) { return b.status !== 'Aprovado'; });
-    var lim = function (b) { var ps = b.pacotes.map(prazoPac).filter(Boolean).sort(function (x, y) { return x.iso < y.iso ? -1 : 1; }); return ps[0] || null; };
-    var R = N.map(function (b) { var pz = lim(b), t = /^\d{4}-\d{2}-\d{2}$/.test(b.tendencia || '') ? b.tendencia : null; return { b: b, pz: pz, t: t, folga: pz && t ? dias(t, pz.iso) : null }; });
-    var apos = R.filter(function (r) { return r.folga != null && r.folga < 0; }), venc = R.filter(function (r) { return r.t && r.t < D.dataRef; }), semT = R.filter(function (r) { return !r.t; });
-    document.getElementById('prevNota').innerHTML = 'Databooks ainda não aprovados (inclui os em desenvolvimento). A tendência de aprovação vem da planilha; o prazo final é o do pacote (o mais cedo, quando o databook serve a mais de um pacote).';
-    document.getElementById('kPrev').innerHTML = [
-      ['Não aprovados', N.length, 'no filtro', ''],
-      ['Tendência após o prazo', apos.length, 'aprovação prevista depois do prazo final do pacote', apos.length ? 'alerta' : ''],
-      ['Tendência já vencida', venc.length, 'data prevista anterior a ' + dtf(D.dataRef), venc.length ? 'alerta' : ''],
-      ['Sem tendência válida', semT.length, 'data ausente ou inválida', '']
-    ].map(function (k) { return '<div class="kpi ' + k[3] + '"><div class="k">' + k[0] + '</div><div class="v display num">' + fmt(k[1]) + '</div><div class="d">' + k[2] + '</div></div>'; }).join('');
-    var M = {}; R.forEach(function (r) { var m = r.t ? r.t.slice(0, 7) : 'sem'; (M[m] = M[m] || []).push(r); });
-    var pzm = {}; [1, 2, 3].forEach(function (p) { var z = prazoPac(p); if (z) (pzm[z.iso.slice(0, 7)] = pzm[z.iso.slice(0, 7)] || []).push('P' + p); });
-    var ks = Object.keys(M).concat(Object.keys(pzm)).filter(function (k, i, a) { return a.indexOf(k) === i && k !== 'sem'; }).sort(); if (M.sem) ks.push('sem');
-    var mx = Math.max.apply(null, [1].concat(Object.keys(M).map(function (k) { return M[k].length; })));
-    var NM = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-    document.getElementById('meses').innerHTML = ks.map(function (k) {
-      var X = M[k] || [], nome = k === 'sem' ? 'sem data' : NM[+k.slice(5) - 1] + '/' + k.slice(2, 4);
-      var cS = conta(X.map(function (r) { return r.b; }));
-      return '<div class="mes' + (pzm[k] ? ' prazo' : '') + '"><span>' + nome + (pzm[k] ? ' · prazo ' + pzm[k].join(', ') : '') + '</span><div class="bx">' + ST.slice(1).map(function (s) { return cS[s.k] ? '<i style="width:' + (100 * cS[s.k] / mx) + '%;background:' + s.c + '" title="' + s.nome + ': ' + cS[s.k] + '"></i>' : ''; }).join('') + '</div><span class="num" style="text-align:right">' + (X.length || '') + '</span></div>';
-    }).join('') || '<div class="vazio">Todos os databooks do filtro estão aprovados.</div>';
-    document.getElementById('lgdMes').innerHTML = ST.slice(1).map(function (s) { return '<span><i class="sw" style="background:' + s.c + '"></i>' + s.nome + '</span>'; }).join('') + '<span><b style="color:var(--ink)">negrito</b> = mês do prazo final de um pacote</span>';
-    document.getElementById('tPrev').innerHTML = '<tr><th>Escopo</th><th>Empresa</th><th>Pacotes</th><th>Status</th><th>Plan. entrega BK</th><th>Projeção (contrato)</th><th>Tendência</th><th>Prazo do pacote</th><th class="n">Folga (dias)</th></tr>' +
-      (R.sort(function (a, b) { return (a.folga == null ? 1e9 : a.folga) - (b.folga == null ? 1e9 : b.folga); }).map(function (r) {
-        var b = r.b, f = r.folga;
-        return '<tr><td class="e">' + esc(b.escopo) + '</td><td>' + esc(b.empresa) + '</td><td>' + pacs(b) + '</td><td>' + pill(b.status) + '</td><td>' + dtf(b.planEntrega) + '</td><td>' + dtf(b.projecao) + '</td><td><b style="color:var(--ink)">' + dtf(b.tendencia) + '</b></td><td>' + (r.pz ? r.pz.txt : '—') + '</td><td class="n">' + (f == null ? '—' : '<span class="pill ' + (f < 0 ? 'cr' : f < 30 ? 'tr' : 'ok') + '">' + (f > 0 ? '+' : '') + fmt(f) + '</span>') + '</td></tr>';
-      }).join('') || '<tr><td class="vazio" colspan="9">Todos os databooks do filtro estão aprovados.</td></tr>');
-  }
-
-  function renderCaps(L) {
-    var meta = D.metaNota, X = L.filter(function (b) { return D.caps[b.id]; }).map(function (b) { return { b: b, c: D.caps[b.id] }; });
-    var com = X.filter(function (x) { return x.c.final != null; });
-    var capStats = CAPC.map(function (nm, i) {
-      var Y = X.filter(function (x) { return x.c.ader[i] != null; });
-      var sp = Y.reduce(function (a, x) { return a + (x.c.pesos[i] || 0); }, 0), sn = Y.reduce(function (a, x) { return a + (x.c.notas[i] || 0); }, 0);
-      var ad = Y.map(function (x) { return x.c.ader[i]; });
-      return { nome: D.capitulos[i], n: Y.length, peso: media(Y.map(function (x) { return x.c.pesos[i]; })), nota: media(Y.map(function (x) { return x.c.notas[i]; })), ader: sp ? sn / sp : null, abaixo: ad.filter(function (v) { return v < meta; }).length, max: ad.length ? Math.max.apply(null, ad) : null, min: ad.length ? Math.min.apply(null, ad) : null };
-    });
-    var pior = capStats.filter(function (s) { return s.ader != null; }).sort(function (a, b) { return a.ader - b.ader; })[0];
-    var finais = com.map(function (x) { return x.c.final; }), worst = com.slice().sort(function (a, b) { return a.c.final - b.c.final; })[0];
-    var abaixo = com.filter(function (x) { return x.c.final < meta; });
-    document.getElementById('capNota').innerHTML = 'Databooks em tratamento ou em análise com notas lançadas na aba STATUS da planilha. Aderência = nota ÷ peso do capítulo; meta da nota final: <b>' + p100(meta) + '</b>.';
-    document.getElementById('kCap').innerHTML = [
-      ['Databooks com nota', fmt(com.length), (X.length - com.length) ? (X.length - com.length) + ' aguardando notas' : 'em tratamento / análise', ''],
-      ['Nota final média', p100(media(finais)), 'média das notas finais', ''],
-      ['Atendem a meta', fmt(com.length - abaixo.length), 'nota final ≥ ' + p100(meta), ''],
-      ['Abaixo da meta', fmt(abaixo.length), abaixo.length ? 'gap médio ' + p100(meta - media(abaixo.map(function (x) { return x.c.final; }))) : '', abaixo.length ? 'alerta' : ''],
-      ['Capítulo mais crítico', pior ? pior.nome.split(' — ')[0] : '—', pior ? 'aderência ' + p100(pior.ader) + ' · ' + pior.nome.split(' — ')[1] : '', ''],
-      ['Pior nota final', worst ? p100(worst.c.final) : '—', worst ? esc(worst.b.empresa + ' — ' + worst.b.escopo) : '', '']
-    ].map(function (k) { return '<div class="kpi ' + k[3] + '"><div class="k">' + k[0] + '</div><div class="v display num">' + k[1] + '</div><div class="d">' + k[2] + '</div></div>'; }).join('');
-    var escala = '<span>Aderência:</span><i style="' + heat(.3) + '"></i>≤ 50%<i style="' + heat(.6) + '"></i>60%<i style="' + heat(.7) + '"></i>70%<i style="' + heat(.85) + '"></i>85%<i style="' + heat(1) + '"></i>100%<i style="background:var(--track)"></i>sem nota no capítulo';
-    document.getElementById('escala1').innerHTML = escala; document.getElementById('escala2').innerHTML = escala;
-    document.getElementById('tCap').innerHTML = '<tr><th>Capítulo</th><th class="n">Peso médio</th><th class="n">Nota média</th><th class="n">Aderência</th><th class="n">Avaliados</th><th class="n">Abaixo da meta</th><th class="n">Melhor</th><th class="n">Pior</th><th>Situação</th></tr>' +
-      capStats.map(function (s) {
-        return '<tr><td class="e">' + esc(s.nome) + '</td><td class="n">' + p100(s.peso) + '</td><td class="n">' + p100(s.nota) + '</td><td class="hm" style="' + heat(s.ader) + '">' + p100(s.ader) + '</td><td class="n">' + s.n + '</td><td class="n">' + s.abaixo + '</td><td class="hm" style="' + heat(s.max) + '">' + p100(s.max) + '</td><td class="hm" style="' + heat(s.min) + '">' + p100(s.min) + '</td><td>' + (s.ader == null ? '—' : s.ader >= meta ? '<span class="pill ok">Atende</span>' : '<span class="pill cr">Abaixo da meta</span>') + '</td></tr>';
-      }).join('') + '<tr class="tot"><td>Nota final consolidada</td><td></td><td></td><td class="hm" style="' + heat(media(finais)) + '">' + p100(media(finais)) + '</td><td class="n">' + com.length + '</td><td class="n">' + abaixo.length + '</td><td class="hm" style="' + heat(finais.length ? Math.max.apply(null, finais) : null) + '">' + p100(finais.length ? Math.max.apply(null, finais) : null) + '</td><td class="hm" style="' + heat(finais.length ? Math.min.apply(null, finais) : null) + '">' + p100(finais.length ? Math.min.apply(null, finais) : null) + '</td><td></td></tr>';
-    var H = X.slice().sort(function (a, b) { return (a.c.final == null ? 9 : a.c.final) - (b.c.final == null ? 9 : b.c.final); });
-    document.getElementById('tHeat').innerHTML = '<tr><th>Empresa</th><th>Escopo</th><th>Pacotes</th><th>REV</th>' + CAPC.map(function (c, i) { return '<th class="n" title="' + esc(D.capitulos[i]) + '">' + c + '<div style="font-weight:400;text-transform:none;letter-spacing:0">' + esc(D.capitulos[i].split(' — ')[1]) + '</div></th>'; }).join('') + '<th class="n">Nota final</th><th>Capítulo(s) crítico(s)</th><th>Status</th></tr>' +
-      (H.map(function (x) {
-        var c = x.c, b = x.b, ab = abertos[b.id];
-        return '<tr class="clk" data-id="' + esc(b.id) + '"><td class="e">' + esc(b.empresa) + '</td><td style="min-width:200px">' + esc(b.escopo) + '</td><td>' + pacs(b) + '</td><td>' + esc(c.rev) + '</td>' +
-          c.ader.map(function (v, i) { return v == null ? '<td class="hm vz">—</td>' : '<td class="hm" style="' + heat(v) + '" title="' + CAPC[i] + ': nota ' + p100(c.notas[i]) + ' de peso ' + p100(c.pesos[i]) + '">' + p100(v) + '</td>'; }).join('') +
-          '<td class="hm" style="' + heat(c.final) + '">' + p100(c.final) + '</td><td>' + esc(c.criticos || '—') + '</td><td>' + pill(b.status) + '</td></tr>' +
-          (ab ? '<tr class="obs"><td colspan="12"><b>Observações da análise (REV ' + esc(c.rev) + (c.envio ? ', enviada para análise em ' + dtf(c.envio) : '') + (c.repostagem ? ', repostagem: ' + dtf(c.repostagem) : '') + ')</b>' + esc(c.obs || 'Sem observações na planilha.') + '</td></tr>' : '');
-      }).join('') || '<tr><td class="vazio" colspan="12">Nenhum databook com notas no filtro.</td></tr>');
-  }
-
-  function liga(id, k) {
-    document.getElementById(id).addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      st[k] = b.getAttribute('data-v');
-      [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
-      render();
-    });
-  }
-  liga('fPac', 'pac'); liga('fFre', 'fre');
-  document.getElementById('fEmp').addEventListener('change', function () { st.emp = this.value; render(); });
-  document.getElementById('tHeat').addEventListener('click', function (e) {
-    var tr = e.target.closest('tr.clk'); if (!tr) return;
-    var id = tr.getAttribute('data-id'); abertos[id] = !abertos[id]; renderCaps(filtra());
-  });
+  document.getElementById('fPac').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setPac(b.getAttribute('data-v')); });
+  document.getElementById('pacs').addEventListener('click', function (e) { var b = e.target.closest('.pc'); if (b) setPac(st.pac === b.getAttribute('data-v') ? 't' : b.getAttribute('data-v')); });
+  function setPac(v) { st.pac = v; [].forEach.call(document.querySelectorAll('#fPac button'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === v); }); render(); }
+  document.getElementById('fases').addEventListener('click', function (e) { var b = e.target.closest('.fs'); if (!b) return; var f = b.getAttribute('data-f'); st.fase = st.fase === f ? '' : f; render(); });
+  document.getElementById('tPend').addEventListener('click', function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; var id = tr.getAttribute('data-id'); abertos[id] = !abertos[id]; render(); });
 
   fetch('./dados.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     D = d;
-    var emps = {}; D.bks.forEach(function (b) { emps[b.empresa] = 1; });
-    document.getElementById('fEmp').innerHTML = '<option value="">Todas</option>' + Object.keys(emps).sort().map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('');
-    document.getElementById('foot').innerHTML = 'Fonte: ' + esc(D.arquivo) + ' (planilha STATUS - BK), data ' + dtf(D.dataRef) + '. ' + esc(D.criterio) + ' ' + D.linhasReg01 + ' linhas da REG.01 → ' + D.bks.length + ' databooks.';
+    document.getElementById('foot').innerHTML = 'Fonte: ' + esc(D.arquivo) + ' (planilha STATUS - BK, aba REG.01), data ' + dtf(D.dataRef) + '. ' + esc(D.criterio) + ' ' + D.linhasReg01 + ' linhas da REG.01 → ' + D.bks.length + ' databooks.';
     render();
   }).catch(function (e) { document.getElementById('heroSub').textContent = 'Não foi possível carregar os dados (' + e.message + ').'; });
   window.BK = { render: render, dados: function () { return D; } };
