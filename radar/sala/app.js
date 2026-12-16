@@ -1,4 +1,4 @@
-import { API, AXIS_URL, RISK, STATUS, $, formatKm, api, mapStyle, axisTools, addRadarLayers, showLdlsOnMap, zoomLdl } from '../shared.js?v=20261214-3';
+import { API, AXIS_URL, RISK, STATUS, $, formatKm, api, mapStyle, axisTools, addRadarLayers, showLdlsOnMap, zoomLdl } from '../shared.js?v=20261215-1';
 
 // Gestao a vista (TV da sala): sem login, so dados publicos do Radar e do CCO.
 const S = { fronts: [], ldls: [], axis: [], map: null, tools: null, popup: null, lastOk: 0, fitKey: '', bound: false };
@@ -134,6 +134,7 @@ function pickFront(x) {
   x.segments.forEach((s) => S.tools.slice(s.kmStart, s.kmEnd).forEach((c) => b.extend(c)));
   if (!b.isEmpty()) S.map.fitBounds(b, { padding: 120, maxZoom: 14, duration: 800 });
   const s0 = x.segments[0];
+  if (!s0) return;
   popup(S.tools.pointAt((s0.kmStart + s0.kmEnd) / 2), `<h3>${esc(x.permanent_code)}</h3><p><b>${esc(x.company_name)}</b> · ${esc(x.activity_name)}</p><p>${esc(x.workforce_count)} pessoas · risco ${esc(RISK[x.risk_level]?.label)} · ${esc(STATUS[x.effectiveStatus])}</p><p>${esc(x.segments.map((s) => kmText(s.kmStart, s.kmEnd)).join(' + '))}</p><p>${esc(when(x.planned_start))} → ${esc(when(x.planned_end))}</p>`);
   document.querySelectorAll('.tv-list .row.on,.ldl-pin.on').forEach((r) => r.classList.remove('on'));
   document.querySelector(`#front-list .row[data-id="${x.id}"]`)?.classList.add('on');

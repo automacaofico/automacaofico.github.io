@@ -14,7 +14,14 @@ export const radarTestables = { effectiveStatus, normalizeSegments, normalizeEqu
 function reply(request, body, status = 200) { return new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...cors(request), 'cache-control': 'no-store' } }); }
 function clean(value, max = 200) { return String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, max); }
 function code(value, max = 30) { const v = clean(value, max).toUpperCase(); return /^[A-Z0-9][A-Z0-9-]{1,29}$/.test(v) ? v : null; }
-function iso(value) { if (value === null || value === undefined || String(value).trim() === '') return null; const d = new Date(value); return Number.isFinite(d.valueOf()) ? d.toISOString() : null; }
+function iso(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  let text = String(value).trim();
+  // datetime-local do navegador chega sem fuso: é hora de Brasília (-03:00), nunca UTC
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(text)) text += '-03:00';
+  const d = new Date(text);
+  return Number.isFinite(d.valueOf()) ? d.toISOString() : null;
+}
 function num(value) { const n = Number(value); return Number.isFinite(n) ? n : null; }
 function uuid() { return crypto.randomUUID(); }
 function now() { return new Date().toISOString(); }
@@ -105,10 +112,11 @@ async function state(request, env, user) {
   return reply(request, { ok: true, serverTime: now(), user: publicUser(user), catalogs: await catalogs(env, user), fronts: await frontData(env, { from, to, companyId, includeAudit: true }) });
 }
 
+function kmValue(value) { if (value === null || value === undefined || String(value).trim() === '') return null; return num(value); }
 function normalizeSegments(value) {
   if (!Array.isArray(value) || !value.length || value.length > 20) return { error: 'Informe de 1 a 20 trechos da frente.' };
-  const items = value.map((x) => ({ kmStart: num(x.kmStart), kmEnd: num(x.kmEnd) }));
-  if (items.some((x) => x.kmStart === null || x.kmEnd === null || x.kmStart < 0 || x.kmEnd > 292000 || x.kmStart > x.kmEnd)) return { error: 'Revise os trechos. Os KMs devem estar entre 0+000 e 292+000.' };
+  const items = value.map((x) => ({ kmStart: kmValue(x?.kmStart), kmEnd: kmValue(x?.kmEnd) }));
+  if (items.some((x) => x.kmStart === null || x.kmEnd === null || x.kmStart < 0 || x.kmEnd > 292000 || x.kmStart >= x.kmEnd)) return { error: 'Revise os trechos. Os KMs devem estar entre 0+000 e 292+000.' };
   return { items };
 }
 function normalizeEquipment(value) {
@@ -158,24 +166,48 @@ async function validateFrontBody(env, body, user, existing = null) {
   const activityName = resolvedActivities.map((x) => x.name).join(' + ');
   return { data: { companyId, disciplineId, activityId: resolvedActivities[0].id, activityName, activities: resolvedActivities, ldlRequirement, description: clean(body.description, 500), subcontractor: clean(body.subcontractor, 100), managerName, managerPhone, safetyTechnician: clean(body.safetyTechnician, 100), inspectorUserId: clean(body.inspectorUserId, 80) || null, workforce, riskLevel, start, end, segments: segments.items, equipment: equipment.items, riskIds } };
 }
-async function replaceChildren(env, frontId, data) {
-  const statements = [env.DB.prepare('DELETE FROM radar_front_activities WHERE front_id=?').bind(frontId), env.DB.prepare('DELETE FROM radar_front_segments WHERE front_id=?').bind(frontId), env.DB.prepare('DELETE FROM radar_front_equipment WHERE front_id=?').bind(frontId), env.DB.prepare('DELETE FROM radar_front_risks WHERE front_id=?').bind(frontId)];
-  data.activities.forEach((x, i) => statements.push(env.DB.prepare('INSERT INTO radar_front_activities (front_id,activity_id,activity_name,sequence_order) VALUES (?,?,?,?)').bind(frontId, x.id, x.name, i)));
-  data.segments.forEach((x, i) => statements.push(env.DB.prepare('INSERT INTO radar_front_segments (id,front_id,sequence_order,km_start,km_end) VALUES (?,?,?,?,?)').bind(uuid(), frontId, i, x.kmStart, x.kmEnd)));
-  data.equipment.forEach((x) => statements.push(env.DB.prepare('INSERT INTO radar_front_equipment (id,front_id,equipment_type,quantity) VALUES (?,?,?,?)').bind(uuid(), frontId, x.type, x.quantity)));
-  data.riskIds.forEach((id) => statements.push(env.DB.prepare('INSERT INTO radar_front_risks (front_id,risk_id) VALUES (?,?)').bind(frontId, id)));
-  await env.DB.batch(statements);
+function childStatements(env, frontId, data, guard = null) {
+  const guardSql = guard ? ' AND EXISTS(SELECT 1 FROM radar_fronts WHERE id=? AND revision_token=?)' : '';
+  const guardBind = guard ? [frontId, guard] : [];
+  const remove = (table) => env.DB.prepare(`DELETE FROM ${table} WHERE front_id=?${guardSql}`).bind(frontId, ...guardBind);
+  const add = (table, columns, values) => {
+    const marks = columns.map(() => '?').join(',');
+    return guard
+      ? env.DB.prepare(`INSERT INTO ${table} (${columns.join(',')}) SELECT ${marks} WHERE EXISTS(SELECT 1 FROM radar_fronts WHERE id=? AND revision_token=?)`).bind(...values, frontId, guard)
+      : env.DB.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${marks})`).bind(...values);
+  };
+  const statements = ['radar_front_activities', 'radar_front_segments', 'radar_front_equipment', 'radar_front_risks'].map(remove);
+  data.activities.forEach((x, i) => statements.push(add('radar_front_activities', ['front_id', 'activity_id', 'activity_name', 'sequence_order'], [frontId, x.id, x.name, i])));
+  data.segments.forEach((x, i) => statements.push(add('radar_front_segments', ['id', 'front_id', 'sequence_order', 'km_start', 'km_end'], [uuid(), frontId, i, x.kmStart, x.kmEnd])));
+  data.equipment.forEach((x) => statements.push(add('radar_front_equipment', ['id', 'front_id', 'equipment_type', 'quantity'], [uuid(), frontId, x.type, x.quantity])));
+  data.riskIds.forEach((id) => statements.push(add('radar_front_risks', ['front_id', 'risk_id'], [frontId, id])));
+  return statements;
+}
+function eventStatement(env, frontId, type, userId, time, payload, guard = null) {
+  const columns = 'id,front_id,event_type,user_id,occurred_at,payload_json', values = [uuid(), frontId, type, userId, time, JSON.stringify(payload)];
+  return guard
+    ? env.DB.prepare(`INSERT INTO radar_front_events (${columns}) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM radar_fronts WHERE id=? AND revision_token=?)`).bind(...values, frontId, guard)
+    : env.DB.prepare(`INSERT INTO radar_front_events (${columns}) VALUES (?,?,?,?,?,?)`).bind(...values);
 }
 async function createFront(request, env, user) {
   if (!EDIT_ROLES.has(user.role)) return reply(request, { ok: false, error: 'Seu perfil não pode cadastrar frentes.' }, 403);
   const body = await request.json().catch(() => ({})), valid = await validateFrontBody(env, body, user);
   if (valid.error) return reply(request, { ok: false, error: valid.error }, 400);
-  const d = valid.data, id = uuid(), sequence = Number((await env.DB.prepare('SELECT COALESCE(MAX(sequence_number),0)+1 AS next FROM radar_fronts').first()).next), permanentCode = `RAD-${String(sequence).padStart(5, '0')}`, time = now(), revisionToken = random(12);
-  await env.DB.prepare(`INSERT INTO radar_fronts (id,sequence_number,permanent_code,company_id,subcontractor,manager_name,manager_phone,safety_technician,inspector_user_id,discipline_id,activity_id,activity_name,ldl_requirement,description,workforce_count,risk_level,planned_start,planned_end,status,created_by_user,created_at,revision_token)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'scheduled',?,?,?)`).bind(id, sequence, permanentCode, d.companyId, d.subcontractor || null, d.managerName, d.managerPhone, d.safetyTechnician || null, d.inspectorUserId, d.disciplineId, d.activityId, d.activityName, d.ldlRequirement, d.description || null, d.workforce, d.riskLevel, d.start, d.end, user.id, time, revisionToken).run();
-  await replaceChildren(env, id, d);
-  await env.DB.prepare('INSERT INTO radar_front_events (id,front_id,event_type,user_id,occurred_at,payload_json) VALUES (?,?,?,?,?,?)').bind(uuid(), id, 'created', user.id, time, JSON.stringify({ after: d })).run();
-  return reply(request, { ok: true, front: { id, permanentCode } });
+  const d = valid.data, id = uuid(), time = now(), revisionToken = random(12);
+  const insertFront = env.DB.prepare(`INSERT INTO radar_fronts (id,sequence_number,permanent_code,company_id,subcontractor,manager_name,manager_phone,safety_technician,inspector_user_id,discipline_id,activity_id,activity_name,ldl_requirement,description,workforce_count,risk_level,planned_start,planned_end,status,created_by_user,created_at,revision_token)
+    SELECT ?, n, 'RAD-' || substr('00000' || n, -5), ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'scheduled',?,?,? FROM (SELECT COALESCE(MAX(sequence_number),0)+1 AS n FROM radar_fronts)`).bind(id, d.companyId, d.subcontractor || null, d.managerName, d.managerPhone, d.safetyTechnician || null, d.inspectorUserId, d.disciplineId, d.activityId, d.activityName, d.ldlRequirement, d.description || null, d.workforce, d.riskLevel, d.start, d.end, user.id, time, revisionToken);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await env.DB.batch([insertFront, ...childStatements(env, id, d), eventStatement(env, id, 'created', user.id, time, { after: d })]);
+      break;
+    } catch (err) {
+      // duas criações simultâneas podem disputar o mesmo número RAD-: o lote inteiro é desfeito e tentamos de novo
+      if (attempt < 3 && /UNIQUE/i.test(String(err?.message || err))) continue;
+      throw err;
+    }
+  }
+  const created = await env.DB.prepare('SELECT permanent_code FROM radar_fronts WHERE id=?').bind(id).first();
+  return reply(request, { ok: true, front: { id, permanentCode: created?.permanent_code } });
 }
 async function updateFront(request, env, user) {
   const body = await request.json().catch(() => ({})), id = clean(body.id, 80), reason = clean(body.reason, 500);
@@ -188,10 +220,11 @@ async function updateFront(request, env, user) {
   const valid = await validateFrontBody(env, body, user, current); if (valid.error) return reply(request, { ok: false, error: valid.error }, 400);
   const beforeData = await frontData(env, { from: current.planned_start, to: current.planned_end, companyId: current.company_id, includeAudit: false });
   const d = valid.data, revision = Number(current.revision) + 1, time = now(), revisionToken = random(12);
-  await env.DB.prepare(`UPDATE radar_fronts SET company_id=?,subcontractor=?,manager_name=?,manager_phone=?,safety_technician=?,inspector_user_id=?,discipline_id=?,activity_id=?,activity_name=?,ldl_requirement=?,description=?,workforce_count=?,risk_level=?,planned_start=?,planned_end=?,updated_by_user=?,updated_at=?,revision=?,revision_token=? WHERE id=? AND revision=?`)
-    .bind(d.companyId, d.subcontractor || null, d.managerName, d.managerPhone, d.safetyTechnician || null, d.inspectorUserId, d.disciplineId, d.activityId, d.activityName, d.ldlRequirement, d.description || null, d.workforce, d.riskLevel, d.start, d.end, user.id, time, revision, revisionToken, id, current.revision).run();
-  await replaceChildren(env, id, d);
-  await env.DB.prepare('INSERT INTO radar_front_events (id,front_id,event_type,user_id,occurred_at,payload_json) VALUES (?,?,?,?,?,?)').bind(uuid(), id, FICO_ROLES.has(user.role) ? 'corrected_by_fico' : 'updated', user.id, time, JSON.stringify({ reason, before: beforeData.find((x) => x.id === id), after: d, revision })).run();
+  const updateStatement = env.DB.prepare(`UPDATE radar_fronts SET company_id=?,subcontractor=?,manager_name=?,manager_phone=?,safety_technician=?,inspector_user_id=?,discipline_id=?,activity_id=?,activity_name=?,ldl_requirement=?,description=?,workforce_count=?,risk_level=?,planned_start=?,planned_end=?,updated_by_user=?,updated_at=?,revision=?,revision_token=? WHERE id=? AND revision=?`)
+    .bind(d.companyId, d.subcontractor || null, d.managerName, d.managerPhone, d.safetyTechnician || null, d.inspectorUserId, d.disciplineId, d.activityId, d.activityName, d.ldlRequirement, d.description || null, d.workforce, d.riskLevel, d.start, d.end, user.id, time, revision, revisionToken, id, current.revision);
+  const results = await env.DB.batch([updateStatement, ...childStatements(env, id, d, revisionToken), eventStatement(env, id, FICO_ROLES.has(user.role) ? 'corrected_by_fico' : 'updated', user.id, time, { reason, before: beforeData.find((x) => x.id === id), after: d, revision }, revisionToken)]);
+  // se outra edição venceu a corrida, o UPDATE não altera linha alguma e todo o resto do lote vira no-op
+  if (Number(results?.[0]?.meta?.changes) !== 1) return reply(request, { ok: false, error: 'A frente foi alterada por outro usuário. Atualize antes de continuar.' }, 409);
   return reply(request, { ok: true, front: { id, revision } });
 }
 async function actionFront(request, env, user) {

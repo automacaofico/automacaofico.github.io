@@ -1,4 +1,4 @@
-import { AXIS_URL, RISK, STATUS, $, formatKm, fmtDate, api, mapStyle, axisTools, addRadarLayers, fitFront } from '../shared.js?v=20261214-3';
+import { AXIS_URL, RISK, STATUS, $, formatKm, fmtDate, api, mapStyle, axisTools, addRadarLayers, fitFront } from '../shared.js?v=20261215-1';
 
 let data = [], filtered = [], map = null, axis = [], tools = null, popup = null, ready = false, selected = null;
 
@@ -116,6 +116,7 @@ function locate(x) {
   const frame = $('history-map').getBoundingClientRect();
   if (frame.bottom < 80 || frame.top > innerHeight - 80) $('history-map').closest('.hist-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
   fitFront(map, tools, x);
+  if (!x.segments[0]) return;
   const s0 = x.segments[0], n = document.createElement('article'); n.className = 'front-popup';
   n.innerHTML = `<h3>${esc(x.permanent_code)}</h3><p><b>${esc(x.company_name)}</b> · ${esc(x.activity_name)}</p><p>${esc(x.workforce_count)} pessoas · risco ${esc(RISK[x.risk_level]?.label)} · ${esc(STATUS[x.effectiveStatus])}</p><p>KM ${esc(kmList(x))}</p><p>${esc(fmtDate(x.planned_start))} → ${esc(fmtDate(x.planned_end))}</p>`;
   if (!popup) popup = new maplibregl.Popup({ offset: 12, maxWidth: '20rem' });

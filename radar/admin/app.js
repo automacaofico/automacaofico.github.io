@@ -1,4 +1,4 @@
-import { $, api } from '../shared.js?v=20261214-3';
+import { $, api } from '../shared.js?v=20261215-1';
 
 const ROLE = { fico_admin: 'Administrador FICO', fico_inspector: 'Fiscal FICO', company_admin: 'Admin. da contratada', front_manager: 'Responsável por frentes', viewer: 'Visualizador' };
 const KIND = { manager: 'Encarregado', safety_technician: 'Técnico de segurança', subcontractor: 'Subcontratada' };
