@@ -215,7 +215,7 @@
     <button type="button" role="tab" data-v="pacote" class="on">Por pacote</button>
     <button type="button" role="tab" data-v="empresa">Por empresa</button>
     <button type="button" role="tab" data-v="disc">SUP x Infra</button>
-    <button type="button" role="tab" data-v="p4">Pacote 4 (à parte)</button>
+    <button type="button" role="tab" data-v="p4">Pacotes 4 a 8 (à parte)</button>
   </div>
   <p class="visnota" id="visNota"></p>
   <div class="datas" id="datasVis" style="display:none"></div>
@@ -288,8 +288,17 @@
   // nomes padronizados das empresas (mesma regra do Painel SUP x Infra: ATERPA R é o escopo remunerado da própria ATERPA)
   function canonEmp(e) { var u = String(e == null ? '' : e).trim().toUpperCase(); return { APIA: 'ÁPIA', 'ATERPA R': 'ATERPA', 'GRUPO GSA SERVICE': 'GSA' }[u] || u; }
   var NOME_DISC = { SUP: 'Superestrutura (SUP)', INFRA: 'Infraestrutura (Infra)' };
-  var SUB_P4 = 'Fora do avanço geral · km 104+500 a 131+260 (segmentos 2.2B e 2.3) · ÁPIA';
-  var NOTA_P4 = 'O Pacote 4 é acompanhado à parte e não entra no avanço geral nem nas visões por empresa e SUP x Infra (Pacotes 1 a 3). Mesmos pesos e fontes: físico da planilha por pacote; pendências certificáveis da EAP; RNCs da OIA com Pacote 4 na Base Reg, mais as de Superestrutura pelo km (104+500 a 131+260, planilha de segmentos); databooks da aba REG.02 da STATUS - BK (cada Nº BK uma vez, incluindo os comuns a outros pacotes).';
+  // Pacotes 4 a 8: fora do avanço geral, com aba e slides próprios. Km e segmentos do eixo da FICO (planilha de segmentos).
+  var SUB_EXTRA = {
+    4: 'km 104+500 a 131+260 · segmentos 2.2B e 2.3 · ÁPIA',
+    5: 'km 131+260 a 167+300 · segmentos 2.4, 2.5 e 3.1',
+    6: 'km 167+300 a 225+000 · segmentos 3.2 e 3.3',
+    7: 'km 225+000 a 240+000 · segmentos 3A.1 e 3A.2 · databooks incluem a Ponte',
+    8: 'km 240+000 a 292+000 · segmentos 4.1 a 4.4'
+  };
+  // pendências ainda não entram nos Pacotes 5 a 8: as caminhadas que identificam as pendências não chegaram a todos os trechos
+  var SEM_PEND = [5, 6, 7, 8], TXT_SEM_PEND = 'aguardando o avanço das caminhadas';
+  var NOTA_P4 = 'Os Pacotes 4 a 8 são acompanhados à parte e não entram no avanço geral nem nas visões por empresa e SUP x Infra (Pacotes 1 a 3). Mesmos pesos e fontes: físico da planilha por pacote; RNCs da OIA pelo Pacote da Base Reg, mais as de Superestrutura pelo km; databooks da aba REG.02 da STATUS - BK (cada Nº BK uma vez por pacote, incluindo os comuns a outros pacotes; a Ponte soma ao Pacote 7). Pendências certificáveis da EAP só no Pacote 4: nos Pacotes 5 a 8 as caminhadas que identificam as pendências ainda não cobriram todos os trechos, então esse componente fica de fora e os pesos dos outros três são reescalados (físico 11%, RNCs 44%, databooks 44%).';
 
   // ---------- util ----------
   function fmtPct(x) { return x == null || isNaN(x) ? '—' : (x * 100).toFixed(1).replace('.', ',') + '%'; }
@@ -357,13 +366,13 @@
 
   // RNCs de Superestrutura (Lote 1 e Arranque): a coluna Pacote da Base Reg não traz o pacote, então ele vem do km
   // citado no título ou na descrição (tabela de km por pacote da FICO); sem km, do pacote citado no texto; Arranque
-  // sem km fica no Pacote 1 (todas as do Arranque com km estão lá). O Pacote 4 (km 104+500 a 131+260, planilha de
-  // segmentos) é mostrado à parte, fora do avanço geral; km do Pacote 5 em diante fica fora do painel.
+  // sem km fica no Pacote 1 (todas as do Arranque com km estão lá). Os Pacotes 4 a 8 (eixo da FICO, planilha de
+  // segmentos) são mostrados à parte, fora do avanço geral; km depois do 292+000 fica fora do painel.
   // Devolve o número do pacote ou 0 (sem km nem pacote: entra só no consolidado).
-  var LIM_KM = [38.1, 71.3, 104.5, 131.26];
-  function pacoteKm(k) { return k < LIM_KM[0] ? 1 : k < LIM_KM[1] ? 2 : k < LIM_KM[2] ? 3 : k < LIM_KM[3] ? 4 : 5; }
-  // Pacote 4: fora do avanço geral (PACOTES), com aba e slide próprios
-  var PAC_EXTRA = 4;
+  var LIM_KM = [38.1, 71.3, 104.5, 131.26, 167.3, 225.0, 240.0, 292.0];
+  function pacoteKm(k) { for (var i = 0; i < LIM_KM.length; i++) if (k < LIM_KM[i]) return i + 1; return LIM_KM.length + 1; }
+  // Pacotes 4 a 8: fora do avanço geral (PACOTES), com aba e slides próprios
+  var PAC_EXTRA = 4, EXTRAS = [4, 5, 6, 7, 8], PAC_MAX = 8;
   function pacotesTexto(s) {
     var u = [], re = /pacote\s*0?(\d)/gi, m;
     while ((m = re.exec(s))) if (u.indexOf(+m[1]) < 0) u.push(+m[1]);
@@ -428,7 +437,7 @@
           var num = x.rnc.replace(/^RNC-/, ''), y = sup.filter(function (z) { return z !== x && z.p && /substitui/i.test(z.txt) && /^\d{5}\/\d{2}$/.test(num) && z.txt.indexOf(num) >= 0; })[0];
           if (y) x.p = y.p;
         }
-        if (x.p > PAC_EXTRA) { superFora++; return; }
+        if (x.p > PAC_MAX) { superFora++; return; }
         var alvos = x.p ? [superPac[x.p] || (superPac[x.p] = { total: 0, fechadas: 0 }), pac[x.p] || (pac[x.p] = { total: 0, fechadas: 0 })] : [superSem];
         alvos.forEach(function (o) { o.total++; if (x.f) o.fechadas++; });
       });
@@ -586,9 +595,8 @@
       if (k === 'rnc') linhas.push('Pacote ' + p + ': ' + fmtInt(o.fechadas) + ' de ' + fmtInt(o.total) + ' (' + fmtPct(o.fechadas / o.total) + ')');
       if (k === 'databooks') linhas.push('Pacote ' + p + ': ' + o.aprovados + ' de ' + o.total + ' (' + fmtPct(o.aprovados / o.total) + ')');
     });
-    var o4 = d.pacotes && d.pacotes[PAC_EXTRA];
-    if (k === 'rnc' && o4) linhas.push('Pacote 4 (à parte, fora do avanço geral): ' + fmtInt(o4.fechadas) + ' de ' + fmtInt(o4.total) + ' (' + fmtPct(o4.fechadas / o4.total) + ')');
-    if (k === 'rnc' && d.superSem) linhas.push('Superestrutura sem km nem pacote (só no consolidado): ' + fmtInt(d.superSem.fechadas) + ' de ' + fmtInt(d.superSem.total) + (d.superFora ? ' · fora do painel (Pacote 5 em diante): ' + fmtInt(d.superFora) : ''));
+    if (k === 'rnc') EXTRAS.forEach(function (p) { var o4 = d.pacotes && d.pacotes[p]; if (o4) linhas.push('Pacote ' + p + ' (à parte, fora do avanço geral): ' + fmtInt(o4.fechadas) + ' de ' + fmtInt(o4.total) + ' (' + fmtPct(o4.fechadas / o4.total) + ')'); });
+    if (k === 'rnc' && d.superSem) linhas.push('Superestrutura sem km nem pacote (só no consolidado): ' + fmtInt(d.superSem.fechadas) + ' de ' + fmtInt(d.superSem.total) + (d.superFora ? ' · fora do painel (depois do km 292): ' + fmtInt(d.superFora) : ''));
     var cab = k === 'fisico' ? 'Mês ' + d.mes : k === 'rnc' ? (d.dataRef ? 'Ref. ' + d.dataRef + ' · ' : '') + fmtInt(d.lidas) + ' RNCs lidas · só identificadas pela OIA' : fmtInt(d.lidas) + ' databooks lidos';
     return '✓ ' + cab + '\n' + linhas.join('\n');
   }
@@ -659,14 +667,16 @@
     });
     return out;
   }
-  function geral(vals) {
-    var soma = 0, pesoOk = 0, falta = [];
-    COMP.forEach(function (c) {
-      var x = vals[c.id];
-      if (x) { soma += PESOS[c.id] * x.v; pesoOk += PESOS[c.id]; } else falta.push(c.nome);
+  function geral(vals, excl) {
+    var soma = 0, pesoOk = 0, falta = [], comps = COMP.filter(function (c) { return !excl || excl.indexOf(c.id) < 0; });
+    var somaP = comps.reduce(function (a, c) { return a + PESOS[c.id]; }, 0);
+    comps.forEach(function (c) {
+      var x = vals[c.id], w = PESOS[c.id] / somaP;
+      if (x) { soma += w * x.v; pesoOk += w; } else falta.push(c.nome);
     });
     return { v: pesoOk > 0 ? soma : null, parcial: falta.length > 0, falta: falta, pesoOk: pesoOk, soma: soma };
   }
+  function exclPac(p) { return SEM_PEND.indexOf(p) >= 0 ? ['pend'] : null; }
 
   // ---------- render ----------
   function render() {
@@ -696,7 +706,7 @@
 
     var cr = carr || (state.vis !== 'pacote' && !state.extPronto);
     // excl: componentes que não se aplicam (ex.: físico e databooks da VALE); os pesos restantes são reescalados para somar 100%
-    function cartao(titulo, sub, vals, nomeFis, link, semDados, excl) {
+    function cartao(titulo, sub, vals, nomeFis, link, semDados, excl, exclTxt) {
       excl = excl || [];
       var comps = COMP.filter(function (c) { return excl.indexOf(c.id) < 0; });
       var somaP = comps.reduce(function (a, c) { return a + PESOS[c.id]; }, 0), PES = {};
@@ -717,16 +727,21 @@
           '<div class="bar"><i style="width:' + (x ? (Math.min(x.v, 1) * 100).toFixed(2) : 0) + '%;background:' + c.cor + '"></i></div>' +
           '<div class="det"><span>' + (x ? esc(x.det) : (cr ? 'carregando…' : ((semDados && semDados[c.id]) || 'sem dados'))) + '</span></div></div>';
       });
-      if (excl.length) h += '<div class="det"><span>' + esc(excl.map(function (id) { return id === 'fisico' ? 'Físico' : COMP.filter(function (c) { return c.id === id; })[0].nome; }).join(' e ')) + ' não se aplicam a esta empresa; os pesos foram reescalados.</span></div>';
+      if (excl.length && exclTxt) excl.forEach(function (id) {
+        var c = COMP.filter(function (c) { return c.id === id; })[0];
+        h += '<div class="row off"><div class="top"><span><span class="dot" style="background:' + c.cor + ';opacity:.35"></span>' + esc(c.nome) + ' <span class="na">(fora da conta)</span></span><b class="num"><span class="na">—</span></b></div>' +
+          '<div class="det"><span>' + esc(exclTxt) + '; os pesos dos outros componentes foram reescalados.</span></div></div>';
+      });
+      else if (excl.length) h += '<div class="det"><span>' + esc(excl.map(function (id) { return id === 'fisico' ? 'Físico' : COMP.filter(function (c) { return c.id === id; })[0].nome; }).join(' e ')) + ' não se aplicam a esta empresa; os pesos foram reescalados.</span></div>';
       return h + '</div>' + (link ? '<a class="lnk" href="' + link + '">Ver detalhe →</a>' : '') + '</article>';
     }
     var html = '', v = state.vis, nota = '';
     if (v === 'pacote') {
       PACOTES.forEach(function (p) { html += cartao('Pacote ' + p, '', valoresPacote(p), COMP[0].nome); });
       var cmP = bkComum();
-      nota = 'Mesmos números do indicador geral acima, separados por pacote. O Pacote 4 fica na aba “Pacote 4 (à parte)”, fora do avanço geral.' +(superSem() ? ' As RNCs de Superestrutura (Lote 1 e Arranque) foram distribuídas pelo km citado no título ou na descrição; ' + fmtInt(superSem().total) + ' sem km nem pacote (' + fmtInt(superSem().fechadas) + ' encerradas) entram só no consolidado.' : '') + (cmP ? ' Nos databooks, cada pacote inclui os ' + cmP.total + ' comuns a mais de um pacote em que aparecem; no avanço geral cada databook (Nº BK) conta uma vez, por isso a soma dos pacotes é maior que o total geral.' : '');
+      nota = 'Mesmos números do indicador geral acima, separados por pacote. Os Pacotes 4 a 8 ficam na aba “Pacotes 4 a 8 (à parte)”, fora do avanço geral.' +(superSem() ? ' As RNCs de Superestrutura (Lote 1 e Arranque) foram distribuídas pelo km citado no título ou na descrição; ' + fmtInt(superSem().total) + ' sem km nem pacote (' + fmtInt(superSem().fechadas) + ' encerradas) entram só no consolidado.' : '') + (cmP ? ' Nos databooks, cada pacote inclui os ' + cmP.total + ' comuns a mais de um pacote em que aparecem; no avanço geral cada databook (Nº BK) conta uma vez, por isso a soma dos pacotes é maior que o total geral.' : '');
     } else if (v === 'p4') {
-      html += cartao('Pacote 4', SUB_P4, valoresPacote(PAC_EXTRA), COMP[0].nome);
+      EXTRAS.forEach(function (p) { html += cartao('Pacote ' + p, SUB_EXTRA[p], valoresPacote(p), COMP[0].nome, null, null, exclPac(p), TXT_SEM_PEND); });
       nota = NOTA_P4;
     } else if (v === 'empresa') {
       empresasCard().forEach(function (e) {
@@ -750,7 +765,7 @@
     document.getElementById('datasTopo').innerHTML = datasHtml('Datas dos dados · avanço geral e por pacote:', datasFontes('pacote'));
     var dv = document.getElementById('datasVis'); dv.style.display = v === 'pacote' || v === 'p4' ? 'none' : '';
     dv.innerHTML = v === 'pacote' || v === 'p4' ? '' : datasHtml('Datas dos dados desta visão:', datasFontes(v));
-    document.getElementById('visTit').textContent = { pacote: 'Avanço por pacote', empresa: 'Avanço por empresa', disc: 'Avanço SUP x Infra', p4: 'Pacote 4 · fora do avanço geral' }[v];
+    document.getElementById('visTit').textContent = { pacote: 'Avanço por pacote', empresa: 'Avanço por empresa', disc: 'Avanço SUP x Infra', p4: 'Pacotes 4 a 8 · fora do avanço geral' }[v];
     document.querySelectorAll('#visTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'); });
     renderPontos();
 
@@ -771,8 +786,8 @@
   // ---------- pontos de atenção ----------
   // Cada ponto: { id, pac (0 = geral, 1-3 = pacote), sev (warn|crit|team), txt }, recalculados a cada carga.
   function pp(x) { return (x * 100).toFixed(1).replace('.', ','); }
-  var GRUPOS = [0, 1, 2, 3, PAC_EXTRA];
-  function nomeGrupo(g) { return g === PAC_EXTRA ? 'Pacote 4 (à parte, fora do avanço geral)' : g ? 'Pacote ' + g : 'Geral'; }
+  var GRUPOS = [0, 1, 2, 3].concat(EXTRAS);
+  function nomeGrupo(g) { return EXTRAS.indexOf(g) >= 0 ? 'Pacote ' + g + ' (à parte, fora do avanço geral)' : g ? 'Pacote ' + g : 'Geral'; }
   function pontosAuto() {
     var out = [], cons = consolidado(), d = state.dados;
     // componente que mais custa pontos ao avanço geral
@@ -787,7 +802,7 @@
       var nP = cmA.total - cmA.aprovados;
       out.push({ id: 'bkc', pac: 0, sev: cmA.aprovados / cmA.total < 0.7 ? 'crit' : 'warn', txt: nP + ' databook' + (nP > 1 ? 's' : '') + ' comu' + (nP > 1 ? 'ns' : 'm') + ' a mais de um pacote ainda sem aprovação; aprovação em ' + fmtPct(cmA.aprovados / cmA.total) + '. Cada um destrava todos os pacotes em que aparece.' });
     }
-    PACOTES.concat([PAC_EXTRA]).forEach(function (p) {
+    PACOTES.concat(EXTRAS).forEach(function (p) {
       var f = d.fisico && d.fisico.pacotes && d.fisico.pacotes[p];
       if (f) {
         var gap = (f.real - f.previsto) / f.peso;
@@ -853,7 +868,9 @@
     }
     // quadro da esquerda: mesmo card do painel (título, avanço, barra geral e os quatro componentes)
     var HX = { fisico: '3578BC', pend: 'F89B32', rnc: '1F7A4D', bk: '8A5CC4' }, LINE = 'D7E0EE', CARD_INK = '16233A';
-    function painel(s, titulo, vals, g, sub) {
+    function painel(s, titulo, vals, g, sub, excl) {
+      excl = excl || [];
+      var somaP = COMP.reduce(function (a, c) { return a + (excl.indexOf(c.id) < 0 ? PESOS[c.id] : 0); }, 0);
       var cx = 0.4, cy = 0.85, cw = 6.9, ch = 6.1, ix = cx + 0.32, iw = cw - 0.64;
       s.addShape(P.ShapeType.rect, { x: cx, y: cy, w: cw, h: ch, fill: { color: 'FFFFFF' }, line: { color: LINE, width: 0.75 } });
       s.addShape(P.ShapeType.rect, { x: cx, y: cy, w: cw, h: 0.06, fill: { color: '3578BC' }, line: { color: '3578BC', width: 0 } });
@@ -862,12 +879,12 @@
       if (sub) s.addText(sub, { x: ix, y: cy + 0.75, w: iw, h: 0.25, fontFace: BF, fontSize: 10.5, color: MID, margin: 0 });
       bar(s, ix, cy + 1.12, iw, 0.14, g.v || 0, '3578BC');
       COMP.forEach(function (c, k) {
-        var x = vals[c.id], y = cy + 1.6 + k * 1.1, pes = Math.round(PESOS[c.id] * 100), cor = HX[c.id];
+        var fora = excl.indexOf(c.id) >= 0, x = fora ? null : vals[c.id], y = cy + 1.6 + k * 1.1, pes = Math.round(PESOS[c.id] / somaP * 100), cor = HX[c.id];
         s.addShape(P.ShapeType.rect, { x: ix, y: y + 0.08, w: 0.14, h: 0.14, fill: { color: cor }, line: { color: cor, width: 0 } });
-        s.addText([{ text: c.nome + ' ', options: { color: CARD_INK } }, { text: '(' + pes + '%)', options: { color: SOFT } }], { x: ix + 0.26, y: y, w: iw - 1.9, h: 0.3, fontFace: BF, fontSize: 14, margin: 0, valign: 'middle' });
+        s.addText([{ text: c.nome + ' ', options: { color: CARD_INK } }, { text: fora ? '(fora da conta)' : '(' + pes + '%)', options: { color: SOFT } }], { x: ix + 0.26, y: y, w: iw - 1.9, h: 0.3, fontFace: BF, fontSize: 14, margin: 0, valign: 'middle' });
         s.addText(x ? pp(x.v) + '%' : '—', { x: ix + iw - 1.4, y: y - 0.02, w: 1.4, h: 0.34, align: 'right', fontFace: BF, fontSize: 16, bold: true, color: CARD_INK, margin: 0, valign: 'middle' });
         bar(s, ix, y + 0.4, iw, 0.1, x ? x.v : 0, cor);
-        s.addText(x ? (x.det || '') : 'sem dados', { x: ix, y: y + 0.55, w: iw, h: 0.25, fontFace: BF, fontSize: 10.5, color: SOFT, margin: 0 });
+        s.addText(x ? (x.det || '') : fora ? TXT_SEM_PEND + '; pesos dos outros componentes reescalados' : 'sem dados', { x: ix, y: y + 0.55, w: iw, h: 0.25, fontFace: BF, fontSize: 10.5, color: SOFT, margin: 0 });
       });
       if (g.parcial) s.addText('Parcial · faltam ' + g.falta.join(', '), { x: ix, y: cy + ch - 0.4, w: iw, h: 0.25, fontFace: BF, fontSize: 10, italic: true, color: 'A8620F', margin: 0 });
     }    // coluna da direita: pontos de atenção
@@ -930,13 +947,13 @@
       painel(sp, 'Pacote ' + p, vals, geral(vals));
       pontosPainel(sp, todos.filter(function (o) { return o.pac === p; }));
     });
-    // Pacote 4: slide à parte, fora do avanço geral
-    (function () {
-      var vals = valoresPacote(PAC_EXTRA), sp = slide('Avanço para certificação – Pacote 4 (fora do avanço geral)', 'p4');
-      painel(sp, 'Pacote 4', vals, geral(vals), SUB_P4);
-      pontosPainel(sp, todos.filter(function (o) { return o.pac === PAC_EXTRA; }));
-      sp.addText('Acompanhado à parte: não entra no avanço geral dos Pacotes 1 a 3. RNCs de Superestrutura pelo km 104+500 a 131+260; databooks da aba REG.02.', { x: 7.6, y: 6.62, w: 5.35, h: 0.4, fontFace: BF, fontSize: 9, italic: true, color: MID, margin: 0, valign: 'bottom' });
-    })();
+    // Pacotes 4 a 8: um slide à parte cada, fora do avanço geral
+    EXTRAS.forEach(function (p) {
+      var vals = valoresPacote(p), ex = exclPac(p), sp = slide('Avanço para certificação – Pacote ' + p + ' (fora do avanço geral)', 'p4');
+      painel(sp, 'Pacote ' + p, vals, geral(vals, ex), SUB_EXTRA[p], ex);
+      pontosPainel(sp, todos.filter(function (o) { return o.pac === p; }));
+      sp.addText('Acompanhado à parte: não entra no avanço geral dos Pacotes 1 a 3. RNCs de Superestrutura pelo km; databooks da aba REG.02.' + (ex ? ' Pendências ainda fora da conta (' + TXT_SEM_PEND + ').' : ''), { x: 7.6, y: 6.62, w: 5.35, h: 0.4, fontFace: BF, fontSize: 9, italic: true, color: MID, margin: 0, valign: 'bottom' });
+    });
 
     // cartão genérico (abas por empresa e SUP x Infra), com os mesmos pesos e exclusões da tela
     var CURTO = { fisico: 'Físico', pend: 'Pendências cert.', rnc: 'RNCs da OIA', bk: 'Databooks' };
@@ -1031,7 +1048,7 @@
       var pac = {}, emp = {}, disc = {}, tot = {};
       rows.forEach(function (r) {
         var p = firstPacote(r['Pacote']); if (p == null) return;
-        if (p === PAC_EXTRA) { // Pacote 4: só no cartão próprio (fora do avanço geral e das visões por empresa e SUP x Infra)
+        if (p === PAC_EXTRA) { // Pacote 4: só no cartão próprio (fora do avanço geral e das visões por empresa e SUP x Infra); 5 a 8 ainda sem pendências
           if (String(r['Certificação ?']).trim().toUpperCase() !== 'CERTIFICAÇÃO') return;
           var s4 = String(r['Status_Pendencia']).trim().toUpperCase(); if (!s4) return;
           var o4 = pac[p] || (pac[p] = { total: 0, enc: 0 }); o4.total++; if (s4 === 'ENCERRADO') o4.enc++;
