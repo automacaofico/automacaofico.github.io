@@ -152,7 +152,11 @@
     const s = pres.addSlide(); moldura(pres, s, logo, o.titulo || 'Avanço das pendências validadas', 1.05);
     caixa(pres, s, 1.37, 2.28, 7.7, 0.77, o.cabTotal || 'Total Pendencias INFRA S.A', { escuro: true, size: 32, reto: true });
     if (o.total != null) {   // Superestrutura: sem antigas/novas, só o total; avanço sobre o total
-      caixa(pres, s, 1.37, 3.28, 7.7, 2.07, fmt(o.total), { size: 48 });
+      if (n.alivio) {   // status "Monitoramento" sem validação: aguardando o alívio de tensão (combinado em 11/12/2026)
+        caixa(pres, s, 1.37, 3.28, 7.7, 1.1, fmt(o.total), { size: 44 });
+        caixa(pres, s, 1.37, 4.5, 4.95, 0.85, 'Em monitoramento até o alívio', { escuro: true, size: 18 });
+        caixa(pres, s, 6.42, 4.5, 2.65, 0.85, fmt(n.alivio), { size: 28 });
+      } else caixa(pres, s, 1.37, 3.28, 7.7, 2.07, fmt(o.total), { size: 48 });
       antigas = o.total;
     } else {
     caixa(pres, s, 1.37, 3.28, 2.37, 0.78, 'Antigas', { escuro: true, size: 28 });
@@ -174,7 +178,9 @@
       caixa(pres, s, x, 6.97, 2.38, 0.75, p.nome.replace('Pacote 0', 'Pacote '), { escuro: true, size: 28 });
       seta(pres, s, x + 2.52, 7.345, 0.8);
       caixa(pres, s, x + 3.52, 6.97, 3.2, 0.75, fmt(p.validadas + p.monitoramento), { size: 28 });
-      if (n.monitoramento) s.addText(`${fmt(p.validadas)} validadas + ${fmt(p.monitoramento)} em monitoramento`,
+      const sub = n.monitoramento ? `${fmt(p.validadas)} validadas + ${fmt(p.monitoramento)} em monitoramento`
+        : p.alivio ? `${fmt(p.alivio)} em monitoramento até o alívio` : '';
+      if (sub) s.addText(sub,
         { x, y: 7.78, w: 6.72, h: 0.45, fontFace: FONTE, fontSize: 18, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     });
     s.addText('Resumo das pendências concluídas vs Aguardando validação da INFRA', { x: 1.37, y: 8.6, w: 23.5, h: 0.95, fontFace: FONTE, fontSize: 46, bold: true, color: VERDE, margin: 0, valign: 'middle', isTextBox: true });
@@ -410,10 +416,13 @@
     if (sup && sup.itens.length) {
       secao('Superestrutura');
       const sc = f => sup.itens.filter(f).length;
+      // Superestrutura: status "Monitoramento" sem validação INFRA = aguardando o alívio de tensão para a inspeção final
+      const alivio = i => i.cat === 'nao_concluida' && /^monitoramento$/i.test(String(i.status || '').trim());
       const ns = {
         validadas: sc(i => i.cat === 'validada'), monitoramento: sc(i => i.cat === 'monitoramento'), aguardando: supPend.length, outro: sc(i => i.cat === 'outro'),
         porPacote: sup.pacotes.map(p => ({ nome: p.pacote, validadas: sc(i => i.pacote === p.pacote && i.cat === 'validada'),
-          monitoramento: sc(i => i.pacote === p.pacote && i.cat === 'monitoramento') })),
+          monitoramento: sc(i => i.pacote === p.pacote && i.cat === 'monitoramento'), alivio: sc(i => i.pacote === p.pacote && alivio(i)) })),
+        alivio: sc(alivio),
       };
       ns.concluidas = ns.validadas + ns.monitoramento + ns.aguardando;
       avanco(pres, mod.logo, ns, null, null, { total: sup.itens.length, titulo: 'Superestrutura – Avanço das pendências validadas', cabTotal: 'Total Pendências Superestrutura' });
