@@ -286,12 +286,13 @@
       tabelaManual(pres, s, 1.83, n, 11.07, '');
     }
   }
-  // Acompanhamento: pontos da reunião anterior + os que seguem em aberto de reuniões antigas, com a situação de cada um
-  // e, para itens com ID, como a pendência está hoje na planilha da INFRA.
+  // Acompanhamento: pontos da reunião anterior + os que seguem em aberto de reuniões antigas (histórico), com a data da
+  // reunião em que cada ponto surgiu, a situação de cada um e, para itens com ID, como a pendência está hoje na planilha da INFRA.
   function acompanhamento(pres, logo, pontos, dados) {
     const ult = Math.max(...pontos.map(p => +(p['Última reunião'] || 0)));
     const lista = pontos.filter(p => p['Situação'] !== 'Tratado' || +(p['Última reunião'] || 0) === ult)
-      .sort((a, b) => (a['Tipo'] === b['Tipo'] ? 0 : a['Tipo'] === 'Ponto de atenção' ? -1 : 1) || (+a['Nº'] - +b['Nº']));
+      .sort((a, b) => (a['Tipo'] === b['Tipo'] ? 0 : a['Tipo'] === 'Ponto de atenção' ? -1 : 1)
+        || (+(a['Reunião'] || 0) - +(b['Reunião'] || 0)) || (+a['Nº'] - +b['Nº']));
     if (!lista.length) return;
     const dUlt = new Date(ult).toLocaleDateString('pt-BR');
     const infra = ids => String(ids || '').split(/\s*\/\s*/).filter(Boolean).map(id => {
@@ -299,39 +300,41 @@
       return it ? `ID ${id}: ${it.status || '—'}${it.valid ? ' / ' + it.valid : ''}` : `ID ${id}: não encontrado`;
     }).join('\n');
     const COR = { 'Em aberto': 'C55A11', 'Tratado': '1F7A4D', 'Em monitoramento': '7B57C2' };
-    const COLW_A = [1.0, 13.3, 3.4, 6.57], TWA = COLW_A.reduce((a, b) => a + b, 0);
+    const COLW_A = [1.0, 2.2, 11.5, 3.3, 6.27], TWA = COLW_A.reduce((a, b) => a + b, 0);
     const borda = { type: 'solid', pt: 0.75, color: '7F7F7F' };
     const base = { fontFace: FONTE, fontSize: 20, color: TXT, valign: 'middle', border: borda, fill: { color: 'FFFFFF' }, margin: 0.06 };
-    const cab = ['Nº', 'PONTO DE ATENÇÃO / PRÓXIMO PASSO', 'SITUAÇÃO', 'SITUAÇÃO NA PLANILHA INFRA'].map(t => ({ text: t,
+    const cab = ['Nº', 'REUNIÃO', 'PONTO DE ATENÇÃO / PRÓXIMO PASSO', 'SITUAÇÃO', 'SITUAÇÃO NA PLANILHA INFRA'].map(t => ({ text: t,
       options: { ...base, fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: 18, align: 'center' } }));
     const linhasTxt = (t, cpl) => String(t).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cpl)), 0);
     const linhas = []; let tipo = null;
     lista.forEach(p => {
       if (p['Tipo'] !== tipo) {
         tipo = p['Tipo'];
-        linhas.push({ h: 0.6, row: [{ text: tipo === 'Ponto de atenção' ? 'Pontos de atenção' : 'Próximos passos', options: { ...base, colspan: 4, bold: true, color: VERDE, fill: { color: CLARO } } }] });
+        linhas.push({ h: 0.6, row: [{ text: tipo === 'Ponto de atenção' ? 'Pontos de atenção' : 'Próximos passos', options: { ...base, colspan: 5, bold: true, color: VERDE, fill: { color: CLARO } } }] });
       }
       const txt = [{ text: (p['Grupo'] ? p['Grupo'] + ' – ' : '') + p['Texto'], options: { breakLine: !!(p['Ação'] || p['Observação']) } }];
       if (p['Ação']) txt.push({ text: 'Ação: ', options: { bold: true } }, { text: p['Ação'], options: { breakLine: !!p['Observação'] } });
       if (p['Observação']) txt.push({ text: 'Obs.: ', options: { bold: true } }, { text: p['Observação'] });
       const inf = infra(p['IDs INFRA']);
-      const nTxt = linhasTxt(txt[0].text, 98) + (p['Ação'] ? linhasTxt('Ação: ' + p['Ação'], 98) : 0)
-        + (p['Observação'] ? linhasTxt('Obs.: ' + p['Observação'], 98) : 0);
+      const nTxt = linhasTxt(txt[0].text, 84) + (p['Ação'] ? linhasTxt('Ação: ' + p['Ação'], 84) : 0)
+        + (p['Observação'] ? linhasTxt('Obs.: ' + p['Observação'], 84) : 0);
+      const dReu = p['Reunião'] ? new Date(p['Reunião']).toLocaleDateString('pt-BR') : '—';
       const nl = Math.max(nTxt, inf ? linhasTxt(inf, 42) : 1);
-      linhas.push({ h: 0.26 + nl * 0.37, row: [
+      linhas.push({ h: 0.2 + nl * 0.34, row: [
         { text: String(p['Nº']), options: { ...base, align: 'center' } },
+        { text: dReu, options: { ...base, align: 'center', fontSize: 18 } },
         { text: txt, options: { ...base } },
         { text: p['Situação'] || 'Em aberto', options: { ...base, align: 'center', bold: true, color: COR[p['Situação']] || TXT } },
         { text: inf || '—', options: { ...base, align: 'center', fontSize: 18 } },
       ] });
     });
-    const Y = 1.95, MAX = H - Y - 1.0;
+    const Y = 1.95, MAX = H - Y - 1.35;
     const pags = []; let atual = [], alt = 0;
     linhas.forEach(l => { if (atual.length && alt + l.h > MAX) { pags.push(atual); atual = []; alt = 0; } atual.push(l); alt += l.h; });
     pags.push(atual);
     pags.forEach((pg, i) => {
       const s = pres.addSlide();
-      moldura(pres, s, logo, `Pontos de atenção e próximos passos – reunião de ${dUlt}` + (pags.length > 1 ? ` (${i + 1}/${pags.length})` : ''), 0.45);
+      moldura(pres, s, logo, `Pontos de atenção e próximos passos – até a reunião de ${dUlt}` + (pags.length > 1 ? ` (${i + 1}/${pags.length})` : ''), 0.45);
       s.addTable([cab, ...pg.map(l => l.row)], { x: 1.37, y: Y, w: TWA, colW: COLW_A, rowH: [0.65, ...pg.map(l => l.h)], autoPage: false });
     });
   }
