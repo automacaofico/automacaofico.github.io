@@ -75,7 +75,7 @@ test('A06: contratada nao renomeia atividade aprovada do catalogo; a propria sug
 
 test('A07: service worker nao intercepta API nem requisicoes autenticadas e troca a versao do cache', () => {
   const sw = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'radar', 'sw.js'), 'utf8');
-  assert.match(sw, /radar-fico-v6/);
+  assert.match(sw, /radar-fico-v8/);
   assert.match(sw, /u\.origin!==self\.location\.origin/);
   assert.match(sw, /includes\('\/api\/'\)/);
   assert.match(sw, /headers\.has\('authorization'\)/);

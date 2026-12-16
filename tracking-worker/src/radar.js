@@ -146,7 +146,13 @@ async function validateFrontBody(env, body, user, existing = null) {
   const riskIds = [...new Set((Array.isArray(body.riskIds) ? body.riskIds : []).map((x) => code(x)).filter(Boolean))];
   const start = iso(body.start), end = iso(body.end), workforce = Math.round(num(body.workforceCount) || 0), riskLevel = clean(body.riskLevel, 12), ldlRequirement = normalizeLdlRequirement(body.ldlRequirement);
   const disciplineId = code(body.disciplineId), managerName = clean(body.managerName, 100), managerPhone = clean(body.managerPhone, 30);
-  if (!companyId || !disciplineId || activities.error || managerName.length < 3 || managerPhone.length < 8) return { error: activities.error || 'Preencha empresa, disciplina, atividade, responsável e telefone.' };
+  if (activities.error) return { error: activities.error };
+  const faltando = [];
+  if (!companyId) faltando.push('empresa (contratada)');
+  if (!disciplineId) faltando.push('disciplina');
+  if (managerName.length < 3) faltando.push('nome do encarregado (mínimo 3 letras)');
+  if (managerPhone.length < 8) faltando.push('telefone do responsável (mínimo 8 caracteres, com DDD)');
+  if (faltando.length) return { error: 'Corrija: ' + faltando.join('; ') + '.' };
   if (!start || !end || Date.parse(start) >= Date.parse(end)) return { error: 'O período da atividade é inválido.' };
   if (workforce < 1 || workforce > 5000 || !['low', 'moderate', 'high', 'critical'].includes(riskLevel)) return { error: 'Revise efetivo e nível de risco.' };
   if (!ldlRequirement) return { error: 'Informe obrigatoriamente se a frente necessita ou não de LDL.' };
