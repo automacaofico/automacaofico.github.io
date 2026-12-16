@@ -70,6 +70,15 @@ function render() {
   $('n-people').textContent = state.catalogs.people.length;
   $('n-catalogs').textContent = state.catalogs.activities.length + state.catalogs.risks.length;
   renderUsers(); renderPeople();
+  const pending = state.pendingActivities || [];
+  let box = $('pending-list');
+  if (!box) { box = document.createElement('div'); box.id = 'pending-list'; box.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px'; $('activity-list').before(box); }
+  box.replaceChildren(...pending.map((x) => {
+    const s = document.createElement('span'), b = document.createElement('button');
+    s.textContent = x.name + ' (pendente) '; b.type = 'button'; b.textContent = 'Aprovar';
+    b.onclick = async () => { b.disabled = true; try { await api('/api/v2/admin/radar/catalog/approve', { method: 'POST', body: JSON.stringify({ id: x.id }) }); notify('Atividade aprovada.', true); await load(); } catch (e) { notify(e.message); b.disabled = false; } };
+    s.append(b); return s;
+  }));
   for (const [k, id] of [['activities', 'activity-list'], ['risks', 'risk-list']]) {
     $(id).replaceChildren(...state.catalogs[k].map((x) => { const s = document.createElement('span'); s.textContent = x.name; return s; }));
   }

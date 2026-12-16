@@ -80,3 +80,29 @@ test('A07: service worker nao intercepta API nem requisicoes autenticadas e troc
   assert.match(sw, /includes\('\/api\/'\)/);
   assert.match(sw, /headers\.has\('authorization'\)/);
 });
+
+test('A12: nome longo parecido nao sobrescreve outra atividade do catalogo', async () => {
+  const { env, raw, adminToken } = await setup();
+  const longo = 'Montagem de aparelho de mudanca de via no trecho norte';
+  const a = await send(env, adminToken, 'POST', '/api/v2/admin/radar/catalog/save', { kind: 'activity', name: longo + ' lado A' });
+  const b = await send(env, adminToken, 'POST', '/api/v2/admin/radar/catalog/save', { kind: 'activity', name: longo + ' lado B' });
+  assert.equal(a.status, 200); assert.equal(b.status, 200); assert.notEqual(a.body.id, b.body.id);
+  const rows = raw.prepare("SELECT name FROM radar_activities WHERE name LIKE 'Montagem de aparelho%' ORDER BY name").all().map((x) => x.name);
+  assert.deepEqual(rows, [longo + ' lado A', longo + ' lado B']);
+  const again = await send(env, adminToken, 'POST', '/api/v2/admin/radar/catalog/save', { kind: 'activity', name: longo + ' lado A' });
+  assert.equal(again.body.id, a.body.id, 'mesmo nome reaproveita o mesmo id');
+});
+
+test('A11: atividade pendente nao vira vinculo de catalogo na frente ate ser aprovada', async () => {
+  const { env, raw, adminToken, apiaToken } = await setup();
+  const sug = await send(env, apiaToken, 'POST', '/api/v2/admin/radar/catalog/save', { kind: 'activity', name: 'Atividade sugerida' });
+  assert.equal(sug.body.pendingApproval, true);
+  const front = { companyId: 'APIA', disciplineId: 'DRENAGEM', activities: [{ name: 'Atividade sugerida' }], managerName: 'Gerente Apia', managerPhone: '62999991111', start: '2026-12-15T12:00:00.000Z', end: '2026-12-15T20:00:00.000Z', workforceCount: 5, riskLevel: 'moderate', ldlRequirement: 'not_required', segments: [{ kmStart: 10000, kmEnd: 12000 }], equipment: [{ type: 'Escavadeira', quantity: 1 }], riskIds: ['ESCAVACAO'] };
+  const created = await send(env, apiaToken, 'POST', '/api/v1/radar/front/create', front);
+  assert.equal(created.status, 200);
+  assert.equal(raw.prepare('SELECT activity_id FROM radar_front_activities WHERE front_id=?').get(created.body.front.id).activity_id, null);
+  const ok = await send(env, adminToken, 'POST', '/api/v2/admin/radar/catalog/approve', { id: sug.body.id });
+  assert.equal(ok.status, 200);
+  const created2 = await send(env, apiaToken, 'POST', '/api/v1/radar/front/create', { ...front, managerName: 'Outro' });
+  assert.equal(raw.prepare('SELECT activity_id FROM radar_front_activities WHERE front_id=?').get(created2.body.front.id).activity_id, sug.body.id);
+});

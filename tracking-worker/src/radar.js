@@ -159,7 +159,7 @@ async function validateFrontBody(env, body, user, existing = null) {
     env.DB.prepare(`SELECT COUNT(*) AS total FROM radar_risks WHERE active=1 AND id IN (${riskIds.map(() => '?').join(',')})`).bind(...riskIds).first()
   ]);
   if (!company || !discipline || Number(riskCount?.total) !== riskIds.length) return { error: 'Empresa, disciplina ou riscos inválidos.' };
-  const catalogRows = (await env.DB.prepare('SELECT id,name FROM radar_activities WHERE active=1').all()).results || [];
+  const catalogRows = (await env.DB.prepare('SELECT id,name FROM radar_activities WHERE active=1 AND approved=1').all()).results || [];
   const catalogById = new Map(catalogRows.map((x) => [x.id, x])), catalogByName = new Map(catalogRows.map((x) => [x.name.toLocaleLowerCase('pt-BR'), x]));
   const resolvedActivities = activities.items.map((x) => { const match = (x.id && catalogById.get(x.id)) || catalogByName.get(x.name.toLocaleLowerCase('pt-BR')); return { id: match?.id || null, name: match?.name || x.name }; });
   if (activities.items.some((x) => x.id && !catalogById.has(x.id))) return { error: 'Uma das atividades selecionadas não existe mais no catálogo.' };
@@ -287,8 +287,16 @@ async function adminStatusUser(request, env, user) {
 }
 async function adminSaveCatalog(request, env, user) {
   if (!['fico_admin', 'company_admin'].includes(user.role)) return reply(request, { ok: false, error: 'Acesso administrativo necessário.' }, 403);
-  const body = await request.json().catch(() => ({})), kind = clean(body.kind, 20), name = clean(body.name, 100), id = code(body.id || name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-'));
+  const body = await request.json().catch(() => ({})), kind = clean(body.kind, 20), name = clean(body.name, 100); let id = code(body.id || name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-'));
   if (!id || name.length < 3) return reply(request, { ok: false, error: 'Informe um nome válido.' }, 400);
+  if (kind === 'activity' && !clean(body.id, 80)) {
+    const same = (n) => n.toLocaleLowerCase('pt-BR');
+    for (let n = 1; n <= 20; n += 1) {
+      const candidate = n === 1 ? id : `${id.slice(0, 26)}-${n}`, found = await env.DB.prepare('SELECT name FROM radar_activities WHERE id=?').bind(candidate).first();
+      if (!found || same(found.name) === same(name)) { id = candidate; break; }
+      if (n === 20) return reply(request, { ok: false, error: 'Já existem muitas atividades com nome parecido. Use um nome mais específico.' }, 409);
+    }
+  }
   if (kind === 'activity' && user.role !== 'fico_admin') {
     const current = await env.DB.prepare('SELECT approved,suggested_by_user FROM radar_activities WHERE id=?').bind(id).first();
     if (current && (current.approved || current.suggested_by_user !== user.id)) return reply(request, { ok: false, error: 'Esta atividade já existe no catálogo. Somente a administração FICO pode alterá-la.' }, 409);
