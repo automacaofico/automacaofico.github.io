@@ -30,7 +30,7 @@ body :is(button,.button,input,select,textarea,a,summary,[tabindex]):focus-visibl
 body label{font-size:.75rem;letter-spacing:.02em}
 body .eyebrow,body .front-panel-head span,body .front-popup b{color:var(--cyan-ink)}
 body .eyebrow{font-size:.75rem;letter-spacing:.14em}
-body .brand small{font-size:.6875rem}
+body .brand small{font-size:.75rem}
 body .header-actions{font-size:.75rem}
 body button,body .button{font-size:.8125rem;letter-spacing:.05em}
 body .map-toolbar button,body .package-bar button,body .card-actions button{font-size:.75rem}
@@ -175,7 +175,7 @@ body .ldl-pin::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px
 body .ldl-pin:hover,body .ldl-pin.on{background:#9d1d1d;transform:scale(1.12);z-index:3}
 body .ldl-item.on{background:#ffe1de;border-color:#d63c32;box-shadow:0 0 0 2px rgba(214,60,50,.35)}
 body .ldl-far .ldl-pin span{display:none}
-body .ldl-far .ldl-pin{padding:.15rem .4rem;font-size:.6875rem}
+body .ldl-far .ldl-pin{padding:.15rem .4rem;font-size:.75rem}
 
 /* botao de fechar da janela de detalhes do mapa (nao herdar o estilo dos botoes) */
 body .maplibregl-popup-close-button{min-width:2rem!important;min-height:2rem!important;width:2rem;height:2rem;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#4d6270!important;font:400 1.375rem/1 system-ui,sans-serif!important;letter-spacing:0!important;transform:none!important}

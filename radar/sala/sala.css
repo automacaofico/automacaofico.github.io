@@ -78,7 +78,7 @@ body .header-actions{display:flex;align-items:center;gap:1.25rem}
   body .brand small{display:none}
   #freshness.live{font-size:0;gap:0}
   #clock{font-size:1.375rem}
-  .tv-legend{bottom:2.4rem;gap:.25rem .7rem;font-size:.6875rem}
+  .tv-legend{bottom:2.4rem;gap:.25rem .7rem;font-size:.75rem}
 }
 
 #ldl-list .row,#front-list .row{cursor:pointer}
