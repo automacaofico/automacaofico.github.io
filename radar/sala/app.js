@@ -1,4 +1,5 @@
 import { API, AXIS_URL, RISK, STATUS, $, formatKm, api, mapStyle, axisTools, addRadarLayers, showLdlsOnMap, zoomLdl } from '../shared.js?v=20261215-1';
+import { initMapFx } from '../map-fx.js?v=20261216-4';
 
 // Gestao a vista (TV da sala): sem login, so dados publicos do Radar e do CCO.
 const S = { fronts: [], ldls: [], axis: [], map: null, tools: null, popup: null, lastOk: 0, fitKey: '', bound: false };
@@ -181,6 +182,7 @@ async function init() {
   S.axis = (await fetch(AXIS_URL).then((r) => r.json())).points;
   S.tools = axisTools(S.axis);
   S.map = new maplibregl.Map({ container: 'map', style: mapStyle(), center: S.tools.pointAt(120000), zoom: 7 });
+  initMapFx(S.map, { getTools: () => S.tools, getFronts: () => S.fronts });
   S.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   new ResizeObserver(() => S.map.resize()).observe(document.getElementById('map'));
   S.map.on('load', () => { S.ready = true; addRadarLayers(S.map, S.axis, [], []); load(); });
