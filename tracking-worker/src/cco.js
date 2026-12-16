@@ -135,7 +135,7 @@ async function controllerAuth(request, env) {
   if (!bearer) return null;
   const hash = await sha256(bearer);
   return env.DB.prepare(`SELECT c.code,c.name FROM cco_sessions s JOIN cco_controllers c ON c.code=s.controller_code
-    WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND c.active=1`).bind(hash).first();
+    WHERE s.token_hash=? AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND c.active=1`).bind(hash).first();
 }
 
 async function login(request, env) {

@@ -750,7 +750,7 @@ async function activate(request, env) {
   const codeHash = await sha256(activationCode);
   const consumed = await env.DB.prepare(`UPDATE activation_codes
     SET used_at=CURRENT_TIMESTAMP, installation_id=?
-    WHERE code_hash=? AND equipment_id=? AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP
+    WHERE code_hash=? AND equipment_id=? AND used_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP
     RETURNING equipment_id`).bind(installationId, codeHash, equipmentId).first();
   if (!consumed) return reply(request, { ok: false, error: 'Código inválido, expirado ou já utilizado.' }, 401);
   const token = createDeviceToken();
@@ -940,8 +940,8 @@ export default {
     ctx.waitUntil(env.DB.batch([
       env.DB.prepare("DELETE FROM positions WHERE captured_at < datetime('now','-7 days')"),
       env.DB.prepare("DELETE FROM position_samples WHERE captured_at < datetime('now','-90 days')"),
-      env.DB.prepare("DELETE FROM cco_sessions WHERE expires_at < CURRENT_TIMESTAMP")
-      ,env.DB.prepare("DELETE FROM radar_sessions WHERE expires_at < CURRENT_TIMESTAMP")
+      env.DB.prepare("DELETE FROM cco_sessions WHERE datetime(expires_at) < CURRENT_TIMESTAMP")
+      ,env.DB.prepare("DELETE FROM radar_sessions WHERE datetime(expires_at) < CURRENT_TIMESTAMP")
       ,env.DB.prepare("DELETE FROM radar_front_events WHERE occurred_at < datetime('now','-90 days')")
       ,env.DB.prepare("DELETE FROM radar_checkins WHERE captured_at < datetime('now','-90 days')")
     ]));

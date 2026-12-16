@@ -35,7 +35,7 @@ async function authenticate(request, env) {
   const bearer = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!bearer) return null;
   return env.DB.prepare(`SELECT u.*,c.name AS company_name FROM radar_sessions s JOIN radar_users u ON u.id=s.user_id
-    LEFT JOIN radar_companies c ON c.id=u.company_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1`).bind(await sha256(bearer)).first();
+    LEFT JOIN radar_companies c ON c.id=u.company_id WHERE s.token_hash=? AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND u.active=1`).bind(await sha256(bearer)).first();
 }
 async function login(request, env) {
   const body = await request.json().catch(() => ({})), loginCode = code(body.login), password = String(body.password || ''), companyId = code(body.companyId || '');
@@ -289,6 +289,10 @@ async function adminSaveCatalog(request, env, user) {
   if (!['fico_admin', 'company_admin'].includes(user.role)) return reply(request, { ok: false, error: 'Acesso administrativo necessário.' }, 403);
   const body = await request.json().catch(() => ({})), kind = clean(body.kind, 20), name = clean(body.name, 100), id = code(body.id || name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-'));
   if (!id || name.length < 3) return reply(request, { ok: false, error: 'Informe um nome válido.' }, 400);
+  if (kind === 'activity' && user.role !== 'fico_admin') {
+    const current = await env.DB.prepare('SELECT approved,suggested_by_user FROM radar_activities WHERE id=?').bind(id).first();
+    if (current && (current.approved || current.suggested_by_user !== user.id)) return reply(request, { ok: false, error: 'Esta atividade já existe no catálogo. Somente a administração FICO pode alterá-la.' }, 409);
+  }
   if (kind === 'activity') await env.DB.prepare(`INSERT INTO radar_activities (id,name,approved,suggested_by_user) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,active=1`).bind(id, name, user.role === 'fico_admin' ? 1 : 0, user.id).run();
   else if (kind === 'risk' && user.role === 'fico_admin') await env.DB.prepare('INSERT INTO radar_risks (id,name) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,active=1').bind(id, name).run();
   else return reply(request, { ok: false, error: kind === 'risk' ? 'Somente a administração FICO cadastra riscos.' : 'Catálogo inválido.' }, 403);
@@ -306,6 +310,8 @@ async function adminSavePerson(request, env, user) {
   if (!['fico_admin', 'company_admin'].includes(user.role)) return reply(request, { ok: false, error: 'Acesso administrativo necessário.' }, 403);
   const body = await request.json().catch(() => ({})), companyId = user.role === 'company_admin' ? user.company_id : code(body.companyId), id = clean(body.id, 80) || uuid(), name = clean(body.name, 100), kind = clean(body.kind, 30), phone = clean(body.phone, 30);
   if (!companyId || name.length < 3 || !['manager', 'safety_technician', 'subcontractor'].includes(kind)) return reply(request, { ok: false, error: 'Revise empresa, nome e tipo de cadastro.' }, 400);
+  const existingPerson = await env.DB.prepare('SELECT company_id FROM radar_people WHERE id=?').bind(id).first();
+  if (existingPerson && existingPerson.company_id !== companyId) return reply(request, { ok: false, error: 'Você não pode editar este cadastro.' }, 403);
   await env.DB.prepare(`INSERT INTO radar_people (id,company_id,name,kind,phone) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,kind=excluded.kind,phone=excluded.phone,updated_at=CURRENT_TIMESTAMP`).bind(id, companyId, name, kind, phone || null).run();
   return reply(request, { ok: true, id });
 }
