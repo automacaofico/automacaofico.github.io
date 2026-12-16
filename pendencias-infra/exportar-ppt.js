@@ -282,7 +282,35 @@
       tabela(pres, s, XS[1], pg.slice(meio), fotos, meio);
     }
   }
-  function novasPendencias(pres, logo, qtd) {
+  // Novas pendências desde a última reunião (marcadas "novo" no dados.json): km, descrição e foto da INFRA;
+  // a coluna Aprovação fica em branco para a reunião. Sem marcação, sai a tabela em branco para preencher.
+  function novasPendencias(pres, logo, qtd, novos, fotos) {
+    if (novos && novos.length) {
+      const borda = { type: 'solid', pt: 0.75, color: '7F7F7F' };
+      const cab = ['KM', 'Aprovação', 'DESCRIÇÃO', 'REGISTRO FOTOGRÁFICO'].map(t => ({ text: t, options: {
+        fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: 18, align: 'center', valign: 'middle', fontFace: FONTE, border: borda } }));
+      const POR = 8, pags = Math.ceil(novos.length / POR), Y = 1.83, HC = 0.47, ALT = 11.07;
+      for (let p = 0; p < pags; p++) {
+        const pg = novos.slice(p * POR, (p + 1) * POR);
+        const rh = Math.min(1.6, ALT / pg.length);
+        const s = pres.addSlide();
+        moldura(pres, s, logo, `Novas pendências – ${novos.length} pendência${novos.length > 1 ? 's' : ''} cadastrada${novos.length > 1 ? 's' : ''}` + (pags > 1 ? ` (${p + 1}/${pags})` : ''));
+        const op = o => Object.assign({ fontFace: FONTE, fontSize: 16, color: TXT, align: 'center', valign: 'middle', border: borda, fill: { color: 'FFFFFF' }, margin: 0.05 }, o);
+        const corpo = pg.map(i => [
+          { text: [{ text: i.pacote.replace('Pacote 0', 'Pacote ') + (i.ids ? ` – ID ${String(i.ids).replace(/ \/ /g, '/')}` : ''), options: { bold: true, breakLine: true } }, { text: i.km || '' }], options: op() },
+          { text: '', options: op() },
+          { text: i.desc || '', options: op({ align: 'left' }) },
+          { text: '', options: op() },
+        ]);
+        s.addTable([cab, ...corpo], { x: 1.37, y: Y, w: COLW_M.reduce((a, b) => a + b, 0), colW: COLW_M, rowH: [HC, ...Array(pg.length).fill(rh)], autoPage: false });
+        const xf = 1.37 + COLW_M[0] + COLW_M[1] + COLW_M[2];
+        pg.forEach((it, r) => {
+          const img = fotos.get(`${it.id}_PENDENCIA`);
+          if (img) s.addImage(Object.assign(caber(img, xf + 0.08, Y + HC + r * rh + 0.06, COLW_M[3] - 0.16, rh - 0.12), { altText: `${it.id} – foto INFRA` }));
+        });
+      }
+      return;
+    }
     const linhas = Math.max(1, qtd || 5);
     const pags = Math.ceil(linhas / 10);
     for (let p = 0; p < pags; p++) {
@@ -371,7 +399,8 @@
     const reVal = comReinsp.filter(i => i.cat === 'validada');
     const ordemSup = (a, b) => (a.pacote.localeCompare(b.pacote)) || ((a.n ?? 1e9) - (b.n ?? 1e9));   // ordem da planilha (Alça Sul, Alça Norte, Linha Tronco…)
     const supPend = sup ? sup.itens.filter(i => i.cat === 'pendente_validacao').sort(ordemSup) : [];
-    const precisa = []; [...new Set([...pendentes, ...reVal, ...reMon, ...supPend])].forEach(i => ['Pendencia', 'Resolucao', 'Reinspecao'].forEach(k => { const key = `${i.id}_${k}`.toUpperCase(); if (fotosArq.has(key)) precisa.push(key); }));
+    const novos = dados.itens.filter(i => i.novo).sort(ordem);
+    const precisa = []; [...new Set([...pendentes, ...reVal, ...reMon, ...supPend, ...novos])].forEach(i => ['Pendencia', 'Resolucao', 'Reinspecao'].forEach(k => { const key = `${i.id}_${k}`.toUpperCase(); if (fotosArq.has(key)) precisa.push(key); }));
     const fotos = new Map(); let feitas = 0;
     for (const key of precisa) {
       try { fotos.set(key, await imagem(fotosArq.get(key), 900, 0.8)); } catch (e) { console.warn('Foto ignorada', key, e); }
@@ -411,7 +440,7 @@
     reinspecaoSlides(pres, 'VALIDADAS PELA INFRA', reVal, fotos);
     reinspecaoSlides(pres, 'EM MONITORAMENTO (INFRA)', reMon, fotos);
     naoConforme(pres, mod.logo, naoConformes);
-    novasPendencias(pres, mod.logo, novas);
+    novasPendencias(pres, mod.logo, novas, novos, fotos);
     if (pontos.length) acompanhamento(pres, mod.logo, pontos, dados);
     if (sup && sup.itens.length) {
       secao('Superestrutura');
