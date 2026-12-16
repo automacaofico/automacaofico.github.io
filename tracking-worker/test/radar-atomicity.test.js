@@ -126,10 +126,11 @@ test('A08: data sem fuso é horário de Brasília (-03:00), não UTC', async () 
   assert.equal(raw.prepare('SELECT planned_start FROM radar_fronts WHERE id=?').get(withZone.body.front.id).planned_start, '2026-12-15T03:30:00.000Z');
 });
 
-test('A10: KM em branco ou sem extensão é recusado; KM 0 explícito continua válido', async () => {
+test('A10: KM em branco é recusado; frente pontual (KM inicial = final) e KM 0 explícito continuam válidos', async () => {
   const { normalizeSegments } = radarTestables;
-  for (const bad of [[{ kmStart: null, kmEnd: null }], [{ kmStart: '', kmEnd: '' }], [{}], [{ kmStart: 5000, kmEnd: 5000 }]]) assert.match(normalizeSegments(bad).error, /Revise os trechos/);
+  for (const bad of [[{ kmStart: null, kmEnd: null }], [{ kmStart: '', kmEnd: '' }], [{}]]) assert.match(normalizeSegments(bad).error, /Revise os trechos/);
   assert.deepEqual(normalizeSegments([{ kmStart: 0, kmEnd: 1000 }]).items, [{ kmStart: 0, kmEnd: 1000 }]);
+  assert.deepEqual(normalizeSegments([{ kmStart: 84000, kmEnd: 84000 }]).items, [{ kmStart: 84000, kmEnd: 84000 }], 'atividade pontual (ex.: AMV KM 84) é uso normal');
   const { call, raw } = await setup();
   const res = await call('front/create', { ...BASE, segments: [{ kmStart: null, kmEnd: null }] });
   assert.equal(res.status, 400); assert.equal(count(raw, 'radar_fronts'), 0);

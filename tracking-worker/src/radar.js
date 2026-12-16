@@ -116,7 +116,7 @@ function kmValue(value) { if (value === null || value === undefined || String(va
 function normalizeSegments(value) {
   if (!Array.isArray(value) || !value.length || value.length > 20) return { error: 'Informe de 1 a 20 trechos da frente.' };
   const items = value.map((x) => ({ kmStart: kmValue(x?.kmStart), kmEnd: kmValue(x?.kmEnd) }));
-  if (items.some((x) => x.kmStart === null || x.kmEnd === null || x.kmStart < 0 || x.kmEnd > 292000 || x.kmStart >= x.kmEnd)) return { error: 'Revise os trechos. Os KMs devem estar entre 0+000 e 292+000.' };
+  if (items.some((x) => x.kmStart === null || x.kmEnd === null || x.kmStart < 0 || x.kmEnd > 292000 || x.kmStart > x.kmEnd)) return { error: 'Revise os trechos. Os KMs devem estar entre 0+000 e 292+000.' };
   return { items };
 }
 function normalizeEquipment(value) {
