@@ -196,9 +196,20 @@ async function createFront(request, env, user) {
   if (valid.error) return reply(request, { ok: false, error: valid.error }, 400);
   const d = valid.data, id = uuid(), time = now(), revisionToken = random(12);
   // reenvio do mesmo cadastro (clique duplo, nova tentativa de rede): devolve a frente já criada em vez de duplicar
-  const repeated = await env.DB.prepare('SELECT id,permanent_code FROM radar_fronts WHERE created_by_user=? AND company_id=? AND manager_name=? AND activity_name=? AND planned_start=? AND planned_end=? AND created_at>=? LIMIT 1')
-    .bind(user.id, d.companyId, d.managerName, d.activityName, d.start, d.end, new Date(Date.now() - 60000).toISOString()).first();
-  if (repeated) return reply(request, { ok: true, duplicate: true, front: { id: repeated.id, permanentCode: repeated.permanent_code } });
+  const candidates = (await env.DB.prepare('SELECT id,permanent_code,discipline_id,workforce_count,risk_level,ldl_requirement FROM radar_fronts WHERE created_by_user=? AND company_id=? AND manager_name=? AND activity_name=? AND planned_start=? AND planned_end=? AND created_at>=?')
+    .bind(user.id, d.companyId, d.managerName, d.activityName, d.start, d.end, new Date(Date.now() - 60000).toISOString()).all()).results || [];
+  for (const c of candidates) {
+    if (c.discipline_id !== d.disciplineId || Number(c.workforce_count) !== Number(d.workforce) || c.risk_level !== d.riskLevel || (c.ldl_requirement || null) !== (d.ldlRequirement || null)) continue;
+    const [segs, equip, rks, acts] = await env.DB.batch([
+      env.DB.prepare('SELECT km_start,km_end FROM radar_front_segments WHERE front_id=? ORDER BY sequence_order').bind(c.id),
+      env.DB.prepare('SELECT equipment_type,quantity FROM radar_front_equipment WHERE front_id=? ORDER BY equipment_type,quantity').bind(c.id),
+      env.DB.prepare('SELECT risk_id FROM radar_front_risks WHERE front_id=? ORDER BY risk_id').bind(c.id),
+      env.DB.prepare('SELECT activity_name FROM radar_front_activities WHERE front_id=? ORDER BY sequence_order').bind(c.id)
+    ]);
+    const stored = JSON.stringify([segs.results.map((x) => [Number(x.km_start), Number(x.km_end)]), equip.results.map((x) => [x.equipment_type, Number(x.quantity)]), rks.results.map((x) => x.risk_id), acts.results.map((x) => x.activity_name)]);
+    const sent = JSON.stringify([d.segments.map((x) => [Number(x.kmStart), Number(x.kmEnd)]), [...d.equipment].sort((x, y) => (x.type + x.quantity).localeCompare(y.type + y.quantity)).map((x) => [x.type, Number(x.quantity)]), [...d.riskIds].sort(), d.activities.map((x) => x.name)]);
+    if (stored === sent) return reply(request, { ok: true, duplicate: true, front: { id: c.id, permanentCode: c.permanent_code } });
+  }
   const insertFront = env.DB.prepare(`INSERT INTO radar_fronts (id,sequence_number,permanent_code,company_id,subcontractor,manager_name,manager_phone,safety_technician,inspector_user_id,discipline_id,activity_id,activity_name,ldl_requirement,description,workforce_count,risk_level,planned_start,planned_end,status,created_by_user,created_at,revision_token)
     SELECT ?, n, 'RAD-' || substr('00000' || n, -5), ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'scheduled',?,?,? FROM (SELECT COALESCE(MAX(sequence_number),0)+1 AS n FROM radar_fronts)`).bind(id, d.companyId, d.subcontractor || null, d.managerName, d.managerPhone, d.safetyTechnician || null, d.inspectorUserId, d.disciplineId, d.activityId, d.activityName, d.ldlRequirement, d.description || null, d.workforce, d.riskLevel, d.start, d.end, user.id, time, revisionToken);
   for (let attempt = 1; ; attempt++) {
@@ -245,18 +256,41 @@ async function actionFront(request, env, user) {
   return reply(request, { ok: true, status });
 }
 
+async function deleteFront(request, env, user) {
+  if (user.role !== 'fico_admin') return reply(request, { ok: false, error: 'Somente administrador FICO pode excluir frentes.' }, 403);
+  const body = await request.json().catch(() => ({})), id = clean(body.id, 80), confirmCode = clean(body.confirmCode, 40).toUpperCase();
+  const current = await env.DB.prepare('SELECT * FROM radar_fronts WHERE id=?').bind(id).first();
+  if (!current) return reply(request, { ok: false, error: 'Frente não encontrada.' }, 404);
+  if (!confirmCode || confirmCode !== String(current.permanent_code || '').toUpperCase()) return reply(request, { ok: false, error: 'Digite o código da frente para confirmar a exclusão.' }, 400);
+  const tables = ['radar_front_activities', 'radar_front_segments', 'radar_front_equipment', 'radar_front_risks', 'radar_front_events', 'radar_checkins'];
+  const parts = await env.DB.batch(tables.map((t) => env.DB.prepare(`SELECT * FROM ${t} WHERE front_id=?`).bind(id)));
+  const snapshot = { front: current };
+  tables.forEach((t, i) => { snapshot[t] = parts[i].results || []; });
+  const results = await env.DB.batch([
+    env.DB.prepare('INSERT INTO radar_deleted_fronts (id,permanent_code,activity_name,company_id,deleted_by_user,deleted_at,snapshot_json) VALUES (?,?,?,?,?,?,?)').bind(id, current.permanent_code, current.activity_name, current.company_id, user.id, now(), JSON.stringify(snapshot)),
+    ...tables.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE front_id=?`).bind(id)),
+    env.DB.prepare('DELETE FROM radar_fronts WHERE id=?').bind(id)
+  ]);
+  if (!Number(results[results.length - 1]?.meta?.changes)) return reply(request, { ok: false, error: 'A frente já havia sido excluída.' }, 409);
+  return reply(request, { ok: true, deleted: { id, permanentCode: current.permanent_code } });
+}
+
 async function checkin(request, env, user) {
   if (!INSPECT_ROLES.has(user.role)) return reply(request, { ok: false, error: 'Somente a fiscalização FICO pode registrar check-in.' }, 403);
   const body = await request.json().catch(() => ({})), clientId = clean(body.clientId, 80), frontId = clean(body.frontId, 80), capturedAt = iso(body.capturedAt), latitude = num(body.latitude), longitude = num(body.longitude), accuracy = num(body.accuracyM), distance = num(body.distanceToFrontM), result = clean(body.result, 30), comment = clean(body.comment, 1000), outside = distance !== null && distance > 500, distanceJustification = clean(body.distanceJustification, 500);
   if (!clientId || !frontId || !capturedAt || latitude === null || longitude === null || !['conforming', 'divergence', 'not_located', 'not_started', 'different_activity', 'stopped'].includes(result)) return reply(request, { ok: false, error: 'Check-in incompleto ou inválido.' }, 400);
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || (accuracy !== null && accuracy < 0) || (distance !== null && distance < 0)) return reply(request, { ok: false, error: 'Coordenadas ou distância inválidas.' }, 400);
   if (outside && distanceJustification.length < 5) return reply(request, { ok: false, error: 'O GPS está a mais de 500 m. Informe a justificativa para continuar.' }, 400);
   const front = await env.DB.prepare('SELECT id,workforce_count FROM radar_fronts WHERE id=?').bind(frontId).first(); if (!front) return reply(request, { ok: false, error: 'Frente não encontrada.' }, 404);
   const foundWorkforce = body.foundWorkforce === '' || body.foundWorkforce === null ? null : Math.round(num(body.foundWorkforce) || 0), corrections = body.corrections && typeof body.corrections === 'object' ? body.corrections : {};
-  const inserted = await env.DB.prepare(`INSERT OR IGNORE INTO radar_checkins (id,client_id,front_id,inspector_user_id,result,captured_at,latitude,longitude,accuracy_m,distance_to_front_m,outside_tolerance,distance_justification,found_workforce,found_equipment_json,found_risks_json,comment,corrections_json)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(uuid(), clientId, frontId, user.id, result, capturedAt, latitude, longitude, accuracy, distance, outside ? 1 : 0, distanceJustification || null, foundWorkforce, JSON.stringify(body.foundEquipment || []), JSON.stringify(body.foundRisks || []), comment || null, JSON.stringify(corrections)).run();
-  if (!Number(inserted?.meta?.changes)) return reply(request, { ok: true, clientId, duplicate: true, syncedAt: now() });
-  if (result !== 'conforming') await env.DB.prepare('INSERT INTO radar_front_events (id,front_id,event_type,user_id,occurred_at,payload_json) VALUES (?,?,?,?,?,?)').bind(uuid(), frontId, 'inspection_divergence', user.id, capturedAt, JSON.stringify({ result, comment, foundWorkforce, foundEquipment: body.foundEquipment || [], foundRisks: body.foundRisks || [], outsideTolerance: outside, corrections })).run();
-  if (result === 'stopped') await env.DB.prepare("UPDATE radar_fronts SET status='stopped',updated_by_user=?,updated_at=?,revision=revision+1,revision_token=? WHERE id=?").bind(user.id, now(), random(12), frontId).run();
+  const checkinId = uuid(), guard = 'EXISTS(SELECT 1 FROM radar_checkins WHERE id=?)';
+  const insertCheckin = env.DB.prepare(`INSERT OR IGNORE INTO radar_checkins (id,client_id,front_id,inspector_user_id,result,captured_at,latitude,longitude,accuracy_m,distance_to_front_m,outside_tolerance,distance_justification,found_workforce,found_equipment_json,found_risks_json,comment,corrections_json)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(checkinId, clientId, frontId, user.id, result, capturedAt, latitude, longitude, accuracy, distance, outside ? 1 : 0, distanceJustification || null, foundWorkforce, JSON.stringify(body.foundEquipment || []), JSON.stringify(body.foundRisks || []), comment || null, JSON.stringify(corrections));
+  const statements = [insertCheckin];
+  if (result !== 'conforming') statements.push(env.DB.prepare(`INSERT INTO radar_front_events (id,front_id,event_type,user_id,occurred_at,payload_json) SELECT ?,?,?,?,?,? WHERE ${guard}`).bind(uuid(), frontId, 'inspection_divergence', user.id, capturedAt, JSON.stringify({ result, comment, foundWorkforce, foundEquipment: body.foundEquipment || [], foundRisks: body.foundRisks || [], outsideTolerance: outside, corrections }), checkinId));
+  if (result === 'stopped') statements.push(env.DB.prepare(`UPDATE radar_fronts SET status='stopped',updated_by_user=?,updated_at=?,revision=revision+1,revision_token=? WHERE id=? AND ${guard}`).bind(user.id, now(), random(12), frontId, checkinId));
+  const batchResults = await env.DB.batch(statements);
+  if (!Number(batchResults?.[0]?.meta?.changes)) return reply(request, { ok: true, clientId, duplicate: true, syncedAt: now() });
   return reply(request, { ok: true, clientId, syncedAt: now() });
 }
 
@@ -350,6 +384,7 @@ export async function routeRadar(request, env) {
   if (request.method === 'POST' && path === '/api/v1/radar/front/create') return createFront(request, env, user);
   if (request.method === 'POST' && path === '/api/v1/radar/front/update') return updateFront(request, env, user);
   if (request.method === 'POST' && path === '/api/v1/radar/front/action') return actionFront(request, env, user);
+  if (request.method === 'POST' && path === '/api/v1/radar/front/delete') return deleteFront(request, env, user);
   if (request.method === 'POST' && path === '/api/v1/radar/checkin') return checkin(request, env, user);
   if (request.method === 'GET' && path === '/api/v2/admin/radar/state') return adminList(request, env, user);
   if (request.method === 'POST' && path === '/api/v2/admin/radar/user/save') return adminSaveUser(request, env, user);

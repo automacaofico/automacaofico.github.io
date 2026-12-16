@@ -202,6 +202,8 @@ function pageList(el, fixed) {
   if (fixed) { for (let i = 0; i < rows.length; i += fixed) pagesIdx.push(rows.slice(i, i + fixed).map((_, k) => i + k)); }
   else {
     const cs = getComputedStyle(el), gap = parseFloat(cs.rowGap) || 0, avail = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    rows.forEach((x) => { x.classList.remove('compact'); x.style.maxHeight = ''; x.style.overflow = ''; x.title = ''; });
+    rows.forEach((x) => { if (x.offsetHeight > avail) { x.classList.add('compact'); x.title = x.textContent.replace(/\s+/g, ' ').trim(); if (x.offsetHeight > avail) { x.style.maxHeight = `${Math.max(0, avail)}px`; x.style.overflow = 'hidden'; } } });
     let cur = [], used = 0;
     rows.forEach((r, i) => {
       const hgt = r.offsetHeight + (cur.length ? gap : 0);

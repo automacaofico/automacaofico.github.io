@@ -122,3 +122,5 @@ body .header-actions{display:flex;align-items:center;gap:1.25rem}
 
 /* tela grande: o mapa encolhe para caber a faixa Atencao inteira */
 @media(min-width:75rem) and (min-height:40rem){.tv-map{min-height:12rem}.tv-left{grid-template-rows:minmax(12rem,1fr) auto}}
+.row.compact b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row.compact small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}

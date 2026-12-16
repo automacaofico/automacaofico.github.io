@@ -617,7 +617,7 @@ async function adminControllers(request, env, operation) {
     const existing = await env.DB.prepare('SELECT code FROM cco_controllers WHERE code=?').bind(controllerCode).first();
     if (!existing && !/^\d{4,12}$/.test(pin)) return reply(request, { ok: false, error: 'Informe um PIN numérico de 4 a 12 dígitos.' }, 400);
     if (pin) { if (!/^\d{4,12}$/.test(pin)) return reply(request, { ok: false, error: 'PIN inválido.' }, 400); const salt = token(12); await env.DB.prepare(`INSERT INTO cco_controllers (code,name,pin_salt,pin_hash,active,updated_at) VALUES (?,?,?,?,1,CURRENT_TIMESTAMP)
-      ON CONFLICT(code) DO UPDATE SET name=excluded.name,pin_salt=excluded.pin_salt,pin_hash=excluded.pin_hash,updated_at=CURRENT_TIMESTAMP`).bind(controllerCode, name, salt, await sha256(`${salt}:${pin}`)).run(); }
+      ON CONFLICT(code) DO UPDATE SET name=excluded.name,pin_salt=excluded.pin_salt,pin_hash=excluded.pin_hash,updated_at=CURRENT_TIMESTAMP`).bind(controllerCode, name, salt, await sha256(`${salt}:${pin}`)).run(); await env.DB.prepare('DELETE FROM cco_sessions WHERE controller_code=?').bind(controllerCode).run(); }
     else await env.DB.prepare('UPDATE cco_controllers SET name=?,updated_at=CURRENT_TIMESTAMP WHERE code=?').bind(name, controllerCode).run();
   } else { await env.DB.prepare('UPDATE cco_controllers SET active=?,updated_at=CURRENT_TIMESTAMP WHERE code=?').bind(body.active ? 1 : 0, controllerCode).run(); if (!body.active) await env.DB.prepare('DELETE FROM cco_sessions WHERE controller_code=?').bind(controllerCode).run(); }
   return reply(request, { ok: true });

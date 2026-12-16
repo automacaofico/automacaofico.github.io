@@ -13,7 +13,7 @@ const PASSWORD = 'SenhaSoDeTeste-123';
 function makeD1() {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
-  for (const file of ['0018_radar_service_fronts.sql', '0019_radar_front_activities.sql', '0020_radar_ldl_requirement.sql']) db.exec(fs.readFileSync(path.join(MIGRATIONS, file), 'utf8'));
+  for (const file of ['0018_radar_service_fronts.sql', '0019_radar_front_activities.sql', '0020_radar_ldl_requirement.sql', '0026_radar_deleted_fronts.sql']) db.exec(fs.readFileSync(path.join(MIGRATIONS, file), 'utf8'));
   const stmt = (sql, bound = []) => ({
     sql, bound,
     bind: (...args) => stmt(sql, args),
@@ -21,12 +21,12 @@ function makeD1() {
     async all() { return { results: db.prepare(sql).all(...bound) }; },
     async run() { const info = db.prepare(sql).run(...bound); return { success: true, meta: { changes: Number(info.changes) } }; }
   });
-  return { raw: db, prepare: (sql) => stmt(sql), async batch(list) { return list.map((s) => (/^\s*SELECT/i.test(s.sql) ? { results: db.prepare(s.sql).all(...s.bound) } : { results: [], meta: { changes: Number(db.prepare(s.sql).run(...s.bound).changes) } })); } };
+  return { raw: db, prepare: (sql) => stmt(sql), async batch(list) { db.exec('BEGIN'); try { const out = list.map((s) => (/^\s*SELECT/i.test(s.sql) ? { results: db.prepare(s.sql).all(...s.bound) } : { results: [], meta: { changes: Number(db.prepare(s.sql).run(...s.bound).changes) } })); db.exec('COMMIT'); return out; } catch (err) { db.exec('ROLLBACK'); throw err; } } };
 }
 
 async function send(env, token, method, route, body) {
   const headers = { 'content-type': 'application/json' }; if (token) headers.authorization = `Bearer ${token}`;
-  const res = await routeRadar(new Request(`http://t${route}`, { method, headers, body: body ? JSON.stringify(body) : undefined }), env);
+  let res; try { res = await routeRadar(new Request(`http://t${route}`, { method, headers, body: body ? JSON.stringify(body) : undefined }), env); } catch { return { status: 503, body: {} }; }
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 async function setup() {
@@ -189,4 +189,72 @@ test('A17/A19/A27: ajustes de tela presentes no codigo', () => {
   assert.match(rd('operacao/app.js'), /alterada por outro\/i\.test\(err\.message\)/);
   assert.match(rd('sala/app.js'), /pagesIdx/);
   assert.match(rd('historico/app.js'), /Resultado limitado às 10\.000 frentes/);
+});
+
+test('R01: cadastro repetido identico devolve a mesma frente; conteudo diferente cria nova frente e grava tudo', async () => {
+  const { env, raw, adminToken } = await setup();
+  const first = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', FRONT);
+  const same = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', FRONT);
+  assert.equal(same.body.duplicate, true); assert.equal(same.body.front.id, first.body.front.id);
+  const other = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, segments: [{ kmStart: 180000, kmEnd: 181000 }], workforceCount: 77, riskLevel: 'critical', riskIds: ['EXPLOSIVOS'], equipment: [{ type: 'Guindaste', quantity: 2 }] });
+  assert.equal(other.status, 200); assert.notEqual(other.body.duplicate, true); assert.notEqual(other.body.front.id, first.body.front.id);
+  const row = raw.prepare('SELECT workforce_count,risk_level FROM radar_fronts WHERE id=?').get(other.body.front.id);
+  assert.deepEqual({ ...row }, { workforce_count: 77, risk_level: 'critical' });
+  assert.equal(Number(raw.prepare('SELECT COUNT(*) n FROM radar_fronts').get().n), 2);
+  const onlyKm = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, segments: [{ kmStart: 10000, kmEnd: 13000 }] });
+  assert.notEqual(onlyKm.body.duplicate, true, 'diferenca so no KM tambem e outra frente');
+});
+
+test('R02: falha ao gravar o evento desfaz o check-in; o reenvio completa evento e paralisacao uma unica vez', async () => {
+  const { env, raw, adminToken } = await setup();
+  const created = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', FRONT), id = created.body.front.id;
+  raw.exec("CREATE TRIGGER falha_evento BEFORE INSERT ON radar_front_events WHEN NEW.event_type='inspection_divergence' BEGIN SELECT RAISE(ABORT,'falha simulada'); END;");
+  const failed = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, clientId: 'cli-r02', frontId: id });
+  assert.equal(failed.status, 503);
+  assert.equal(Number(raw.prepare('SELECT COUNT(*) n FROM radar_checkins WHERE front_id=?').get(id).n), 0, 'sem check-in orfao');
+  assert.equal(raw.prepare('SELECT status FROM radar_fronts WHERE id=?').get(id).status !== 'stopped', true);
+  raw.exec('DROP TRIGGER falha_evento;');
+  const retry = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, clientId: 'cli-r02', frontId: id });
+  assert.equal(retry.status, 200); assert.notEqual(retry.body.duplicate, true);
+  const ev = () => Number(raw.prepare("SELECT COUNT(*) n FROM radar_front_events WHERE front_id=? AND event_type='inspection_divergence'").get(id).n);
+  assert.equal(ev(), 1); assert.equal(raw.prepare('SELECT status FROM radar_fronts WHERE id=?').get(id).status, 'stopped');
+  const again = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, clientId: 'cli-r02', frontId: id });
+  assert.equal(again.body.duplicate, true); assert.equal(ev(), 1);
+});
+
+test('R03: check-in com coordenadas fora do dominio e recusado sem gravar', async () => {
+  const { env, raw, adminToken } = await setup();
+  const created = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', FRONT), id = created.body.front.id;
+  for (const bad of [{ latitude: 999, longitude: 999 }, { latitude: -91, longitude: 10 }, { latitude: 10, longitude: 181 }, { accuracyM: -5 }, { distanceToFrontM: -1 }]) {
+    const res = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, clientId: 'bad-' + Math.random(), frontId: id, result: 'conforming', ...bad });
+    assert.equal(res.status, 400, JSON.stringify(bad));
+  }
+  assert.equal(Number(raw.prepare('SELECT COUNT(*) n FROM radar_checkins').get().n), 0);
+  const ok = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, clientId: 'bom', frontId: id, result: 'conforming', latitude: -16.1, longitude: -49.2 });
+  assert.equal(ok.status, 200);
+});
+
+test('R04/R05/R06/A23: ajustes de tela e CCO presentes no codigo', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const rd = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+  assert.doesNotMatch(rd('radar/app.js'), /toISOString\(\)\.slice\(0,10\)/);
+  assert.match(rd('radar/app.js'), /function localDay\(\)/);
+  assert.match(rd('radar/sala/app.js'), /classList\.add\('compact'\)/);
+  assert.match(rd('radar/polish.css'), /#queue-count,body \.front-panel-head span\{font-size:\.75rem\}/);
+  assert.match(rd('tracking-worker/src/cco.js'), /DELETE FROM cco_sessions WHERE controller_code=\?'\)\.bind\(controllerCode\)\.run\(\); \}/);
+});
+
+test('Exclusao: so admin FICO, exige codigo da frente, apaga tudo e guarda registro', async () => {
+  const { env, raw, adminToken, apiaToken } = await setup();
+  const created = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', FRONT), id = created.body.front.id, code = created.body.front.permanentCode;
+  await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, clientId: 'del-1', frontId: id });
+  assert.equal((await send(env, apiaToken, 'POST', '/api/v1/radar/front/delete', { id, confirmCode: code })).status, 403);
+  assert.equal((await send(env, adminToken, 'POST', '/api/v1/radar/front/delete', { id, confirmCode: 'ERRADO' })).status, 400);
+  assert.equal(Number(raw.prepare('SELECT COUNT(*) n FROM radar_fronts WHERE id=?').get(id).n), 1);
+  const del = await send(env, adminToken, 'POST', '/api/v1/radar/front/delete', { id, confirmCode: code.toLowerCase() });
+  assert.equal(del.status, 200, JSON.stringify(del.body));
+  for (const tb of ['radar_fronts', 'radar_front_segments', 'radar_front_events', 'radar_checkins']) assert.equal(Number(raw.prepare(`SELECT COUNT(*) n FROM ${tb} WHERE ${tb === 'radar_fronts' ? 'id' : 'front_id'}=?`).get(id).n), 0, tb);
+  const tomb = raw.prepare('SELECT permanent_code,deleted_by_user,snapshot_json FROM radar_deleted_fronts WHERE id=?').get(id);
+  assert.equal(tomb.permanent_code, code); assert.ok(tomb.deleted_by_user); assert.ok(JSON.parse(tomb.snapshot_json).radar_checkins.length === 1);
+  assert.equal((await send(env, adminToken, 'POST', '/api/v1/radar/front/delete', { id, confirmCode: code })).status, 404);
 });
