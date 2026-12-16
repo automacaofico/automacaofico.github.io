@@ -198,16 +198,22 @@ function pageList(el, fixed) {
   const ind = el.closest('.tv-card')?.querySelector('.pager');
   if (!rows.length) { if (ind) ind.textContent = ''; return; }
   rows.forEach((r) => { r.hidden = false; });
-  let per = fixed;
-  if (!per) {
+  const pagesIdx = [];
+  if (fixed) { for (let i = 0; i < rows.length; i += fixed) pagesIdx.push(rows.slice(i, i + fixed).map((_, k) => i + k)); }
+  else {
     const cs = getComputedStyle(el), gap = parseFloat(cs.rowGap) || 0, avail = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    let used = 0; per = 0;
-    for (const r of rows) { const hgt = r.offsetHeight + (per ? gap : 0); if (used + hgt > avail + 1) break; used += hgt; per++; }
-    per = Math.max(1, per);
+    let cur = [], used = 0;
+    rows.forEach((r, i) => {
+      const hgt = r.offsetHeight + (cur.length ? gap : 0);
+      if (cur.length && used + hgt > avail + 1) { pagesIdx.push(cur); cur = []; used = 0; }
+      used += r.offsetHeight + (cur.length ? gap : 0); cur.push(i);
+    });
+    if (cur.length) pagesIdx.push(cur);
   }
-  const pages = Math.ceil(rows.length / per);
+  const pages = pagesIdx.length;
   el._page = (el._page || 0) % pages;
-  rows.forEach((r, i) => { r.hidden = Math.floor(i / per) !== el._page; });
+  const visible = new Set(pagesIdx[el._page]);
+  rows.forEach((r, i) => { r.hidden = !visible.has(i); });
   if (ind) ind.textContent = pages > 1 ? `${el._page + 1}/${pages}` : '';
 }
 function pageAll(advance) {

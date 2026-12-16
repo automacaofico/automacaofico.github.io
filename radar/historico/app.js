@@ -124,10 +124,12 @@ function locate(x) {
 }
 
 async function load() {
+  if (!$('from').value || !$('to').value) return notify('Informe as datas inicial e final.');
+  if ($('from').value > $('to').value) return notify('A data inicial deve ser anterior à final.');
   $('apply').disabled = true;
   try {
     const d = await api(`/api/v1/radar/history?from=${encodeURIComponent(isoDay($('from').value))}&to=${encodeURIComponent(isoDay($('to').value, true))}`);
-    data = d.fronts || []; notify('');
+    data = d.fronts || []; notify(d.truncated ? 'Resultado limitado às 10.000 frentes mais recentes do período. Reduza o intervalo para ver todas.' : '');
     $('user-name').textContent = `${d.user.name} · ${d.user.companyName || 'FICO'}`;
     $('app').hidden = false; $('denied').hidden = true;
     populate(); render();
@@ -142,7 +144,7 @@ function setPeriod(days) {
   document.querySelectorAll('[data-days]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
 }
 
-function csv(v) { return `"${String(v ?? '').replaceAll('"', '""')}"`; }
+function csv(v) { const s = String(v ?? ''), safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return `"${safe.replaceAll('"', '""')}"`; }
 $('export').onclick = () => {
   const rows = [['Código', 'Empresa', 'Disciplina', 'Atividade', 'Encarregado', 'Técnico de segurança', 'Trechos', 'Risco', 'Situação', 'Pessoas', 'Check-ins', 'Divergências']];
   filtered.forEach((x) => rows.push([x.permanent_code, x.company_name, x.discipline_name, x.activity_name, x.manager_name || '', x.safety_technician || '', x.segments.map((s) => `${formatKm(s.kmStart)}-${formatKm(s.kmEnd)}`).join(' + '), RISK[x.risk_level]?.label, STATUS[x.effectiveStatus], x.workforce_count, x.checkins.length, x.checkins.filter((c) => c.result !== 'conforming').length]));

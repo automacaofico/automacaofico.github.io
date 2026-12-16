@@ -152,4 +152,5 @@ document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
   document.querySelectorAll('.tab-panel').forEach((x) => { x.hidden = x.id !== b.dataset.tab; });
   document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
 }));
+document.querySelectorAll('[data-tab]').forEach((b, i, all) => b.addEventListener('keydown', (ev) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (!d) return; ev.preventDefault(); const n = all[(i + d + all.length) % all.length]; n.focus(); n.click(); }));
 load();

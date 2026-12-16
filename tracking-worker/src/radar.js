@@ -60,26 +60,22 @@ function effectiveStatus(row, at = Date.now()) {
 }
 function group(rows, key, mapper) { const out = {}; for (const row of rows || []) (out[row[key]] ||= []).push(mapper(row)); return out; }
 async function frontData(env, { from, to, companyId = null, includeAudit = false, limit = 5000 }) {
-  const companyClause = companyId ? ' AND f.company_id=?' : '', bindings = [to, from, ...(companyId ? [companyId] : [])];
+  const companyClause = companyId ? ' AND f.company_id=?' : '', bindings = [to, from, ...(companyId ? [companyId] : [])], cap = Math.max(1, Math.min(10000, limit));
+  // Os filhos (atividades, trechos, equipes, riscos, check-ins, eventos) vêm só das frentes realmente devolvidas.
+  const idsSql = `SELECT f.id FROM radar_fronts f WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY f.planned_start DESC,f.id LIMIT ${cap}`;
   const [fronts, activities, segments, equipment, risks, checkins, events] = await env.DB.batch([
     env.DB.prepare(`SELECT f.*,c.name AS company_name,c.icon_code,d.name AS discipline_name,a.name AS catalog_activity,
       i.name AS inspector_name,cu.name AS created_by_name,uu.name AS updated_by_name
       FROM radar_fronts f JOIN radar_companies c ON c.id=f.company_id JOIN radar_disciplines d ON d.id=f.discipline_id
       LEFT JOIN radar_activities a ON a.id=f.activity_id LEFT JOIN radar_users i ON i.id=f.inspector_user_id
       JOIN radar_users cu ON cu.id=f.created_by_user LEFT JOIN radar_users uu ON uu.id=f.updated_by_user
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY f.planned_start DESC LIMIT ${Math.max(1, Math.min(10000, limit))}`).bind(to, from, ...(companyId ? [companyId] : [])),
-    env.DB.prepare(`SELECT fa.* FROM radar_front_activities fa JOIN radar_fronts f ON f.id=fa.front_id
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY fa.front_id,fa.sequence_order`).bind(...bindings),
-    env.DB.prepare(`SELECT s.* FROM radar_front_segments s JOIN radar_fronts f ON f.id=s.front_id
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY s.front_id,s.sequence_order`).bind(...bindings),
-    env.DB.prepare(`SELECT e.* FROM radar_front_equipment e JOIN radar_fronts f ON f.id=e.front_id
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY e.front_id,e.equipment_type`).bind(...bindings),
-    env.DB.prepare(`SELECT fr.front_id,r.id AS risk_id,r.name FROM radar_front_risks fr JOIN radar_risks r ON r.id=fr.risk_id JOIN radar_fronts f ON f.id=fr.front_id
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY fr.front_id,r.name`).bind(...bindings),
-    env.DB.prepare(`SELECT ch.*,u.name AS inspector_name FROM radar_checkins ch JOIN radar_users u ON u.id=ch.inspector_user_id JOIN radar_fronts f ON f.id=ch.front_id
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY ch.captured_at DESC LIMIT 10000`).bind(...bindings),
-    includeAudit ? env.DB.prepare(`SELECT e.*,u.name AS user_name FROM radar_front_events e JOIN radar_users u ON u.id=e.user_id JOIN radar_fronts f ON f.id=e.front_id
-      WHERE f.planned_start<=? AND f.planned_end>=?${companyClause} ORDER BY e.occurred_at DESC LIMIT 10000`).bind(...bindings) : env.DB.prepare('SELECT NULL AS id WHERE 0')
+      WHERE f.id IN (${idsSql}) ORDER BY f.planned_start DESC,f.id`).bind(...bindings),
+    env.DB.prepare(`SELECT fa.* FROM radar_front_activities fa WHERE fa.front_id IN (${idsSql}) ORDER BY fa.front_id,fa.sequence_order`).bind(...bindings),
+    env.DB.prepare(`SELECT s.* FROM radar_front_segments s WHERE s.front_id IN (${idsSql}) ORDER BY s.front_id,s.sequence_order`).bind(...bindings),
+    env.DB.prepare(`SELECT e.* FROM radar_front_equipment e WHERE e.front_id IN (${idsSql}) ORDER BY e.front_id,e.equipment_type`).bind(...bindings),
+    env.DB.prepare(`SELECT fr.front_id,r.id AS risk_id,r.name FROM radar_front_risks fr JOIN radar_risks r ON r.id=fr.risk_id WHERE fr.front_id IN (${idsSql}) ORDER BY fr.front_id,r.name`).bind(...bindings),
+    env.DB.prepare(`SELECT ch.*,u.name AS inspector_name FROM radar_checkins ch JOIN radar_users u ON u.id=ch.inspector_user_id WHERE ch.front_id IN (${idsSql}) ORDER BY ch.captured_at DESC LIMIT 50000`).bind(...bindings),
+    includeAudit ? env.DB.prepare(`SELECT e.*,u.name AS user_name FROM radar_front_events e JOIN radar_users u ON u.id=e.user_id WHERE e.front_id IN (${idsSql}) ORDER BY e.occurred_at DESC LIMIT 50000`).bind(...bindings) : env.DB.prepare('SELECT NULL AS id WHERE 0')
   ]);
   const byActivity = group(activities.results, 'front_id', (r) => ({ id: r.activity_id || null, name: r.activity_name }));
   const bySegment = group(segments.results, 'front_id', (r) => ({ id: r.id, kmStart: Number(r.km_start), kmEnd: Number(r.km_end) }));
@@ -87,7 +83,9 @@ async function frontData(env, { from, to, companyId = null, includeAudit = false
   const byRisk = group(risks.results, 'front_id', (r) => ({ id: r.risk_id, name: r.name }));
   const byCheckin = group(checkins.results, 'front_id', (r) => ({ ...r, foundEquipment: safeJson(r.found_equipment_json, []), foundRisks: safeJson(r.found_risks_json, []), corrections: safeJson(r.corrections_json, {}) }));
   const byEvent = group(events.results, 'front_id', (r) => ({ ...r, payload: safeJson(r.payload_json, {}) }));
-  return (fronts.results || []).map((r) => { const frontActivities = byActivity[r.id] || [{ id: r.activity_id || null, name: r.activity_name }]; return { ...r, activity_name: frontActivities.map((x) => x.name).join(' + '), activities: frontActivities, effectiveStatus: effectiveStatus(r), segments: bySegment[r.id] || [], equipment: byEquipment[r.id] || [], risks: byRisk[r.id] || [], checkins: byCheckin[r.id] || [], events: byEvent[r.id] || [] }; });
+  const out = (fronts.results || []).map((r) => { const frontActivities = byActivity[r.id] || [{ id: r.activity_id || null, name: r.activity_name }]; return { ...r, activity_name: frontActivities.map((x) => x.name).join(' + '), activities: frontActivities, effectiveStatus: effectiveStatus(r), segments: bySegment[r.id] || [], equipment: byEquipment[r.id] || [], risks: byRisk[r.id] || [], checkins: byCheckin[r.id] || [], events: byEvent[r.id] || [] }; });
+  Object.defineProperty(out, 'truncated', { value: (fronts.results || []).length >= cap });
+  return out;
 }
 
 async function catalogs(env, user = null) {
@@ -104,24 +102,25 @@ async function catalogs(env, user = null) {
 async function publicState(request, env) {
   const url = new URL(request.url), from = iso(url.searchParams.get('from')) || new Date(Date.now() - 86400000).toISOString(), to = iso(url.searchParams.get('to')) || new Date(Date.now() + 86400000).toISOString();
   const fronts = await frontData(env, { from, to, limit: 2000 });
-  return reply(request, { ok: true, serverTime: now(), fronts: fronts.map((f) => ({ id: f.id, permanent_code: f.permanent_code, company_id: f.company_id, company_name: f.company_name, icon_code: f.icon_code, manager_name: f.manager_name, discipline_name: f.discipline_name, activity_name: f.activity_name, activities: f.activities, ldl_requirement: f.ldl_requirement, workforce_count: f.workforce_count, risk_level: f.risk_level, planned_start: f.planned_start, planned_end: f.planned_end, status: f.status, effectiveStatus: f.effectiveStatus, verified: f.checkins.length > 0, segments: f.segments, equipment: f.equipment, risks: f.risks })) });
+  return reply(request, { ok: true, serverTime: now(), truncated: fronts.truncated, fronts: fronts.map((f) => ({ id: f.id, permanent_code: f.permanent_code, company_id: f.company_id, company_name: f.company_name, icon_code: f.icon_code, manager_name: f.manager_name, discipline_name: f.discipline_name, activity_name: f.activity_name, activities: f.activities, ldl_requirement: f.ldl_requirement, workforce_count: f.workforce_count, risk_level: f.risk_level, planned_start: f.planned_start, planned_end: f.planned_end, status: f.status, effectiveStatus: f.effectiveStatus, verified: f.checkins.length > 0, segments: f.segments, equipment: f.equipment, risks: f.risks })) });
 }
 async function state(request, env, user) {
   const url = new URL(request.url), from = iso(url.searchParams.get('from')) || new Date(Date.now() - 31 * 86400000).toISOString(), to = iso(url.searchParams.get('to')) || new Date(Date.now() + 31 * 86400000).toISOString();
   const companyId = ALL_SEE_ROLES.has(user.role) ? null : user.company_id;
-  return reply(request, { ok: true, serverTime: now(), user: publicUser(user), catalogs: await catalogs(env, user), fronts: await frontData(env, { from, to, companyId, includeAudit: true }) });
+  const fronts = await frontData(env, { from, to, companyId, includeAudit: true });
+  return reply(request, { ok: true, serverTime: now(), truncated: fronts.truncated, user: publicUser(user), catalogs: await catalogs(env, user), fronts });
 }
 
 function kmValue(value) { if (value === null || value === undefined || String(value).trim() === '') return null; return num(value); }
 function normalizeSegments(value) {
   if (!Array.isArray(value) || !value.length || value.length > 20) return { error: 'Informe de 1 a 20 trechos da frente.' };
   const items = value.map((x) => ({ kmStart: kmValue(x?.kmStart), kmEnd: kmValue(x?.kmEnd) }));
-  if (items.some((x) => x.kmStart === null || x.kmEnd === null || x.kmStart < 0 || x.kmEnd > 292000 || x.kmStart > x.kmEnd)) return { error: 'Revise os trechos. Os KMs devem estar entre 0+000 e 292+000.' };
+  if (items.some((x) => x.kmStart === null || x.kmEnd === null || x.kmStart < 0 || x.kmEnd > 292260 || x.kmStart > x.kmEnd)) return { error: 'Revise os trechos. Os KMs devem estar entre 0+000 e 292+260.' };
   return { items };
 }
 function normalizeEquipment(value) {
   if (!Array.isArray(value) || value.length > 30) return { error: 'Informe uma lista válida de equipamentos.' };
-  const items = value.map((x) => ({ type: clean(x.type, 80), quantity: Math.round(num(x.quantity) || 0) })).filter((x) => x.type || x.quantity);
+  const items = value.map((x) => ({ type: clean(x?.type, 80), quantity: Math.round(num(x?.quantity) || 0) })).filter((x) => x.type || x.quantity);
   if (items.some((x) => x.type.length < 2 || x.quantity < 1 || x.quantity > 999)) return { error: 'Revise tipo e quantidade dos equipamentos.' };
   return { items };
 }
@@ -158,6 +157,8 @@ async function validateFrontBody(env, body, user, existing = null) {
     env.DB.prepare('SELECT id FROM radar_disciplines WHERE id=? AND active=1').bind(disciplineId).first(),
     env.DB.prepare(`SELECT COUNT(*) AS total FROM radar_risks WHERE active=1 AND id IN (${riskIds.map(() => '?').join(',')})`).bind(...riskIds).first()
   ]);
+  const inspectorUserId = clean(body.inspectorUserId, 80) || null;
+  if (inspectorUserId && !await env.DB.prepare("SELECT id FROM radar_users WHERE id=? AND active=1 AND role IN ('fico_admin','fico_inspector')").bind(inspectorUserId).first()) return { error: 'O fiscal FICO selecionado não existe ou está inativo.' };
   if (!company || !discipline || Number(riskCount?.total) !== riskIds.length) return { error: 'Empresa, disciplina ou riscos inválidos.' };
   const catalogRows = (await env.DB.prepare('SELECT id,name FROM radar_activities WHERE active=1 AND approved=1').all()).results || [];
   const catalogById = new Map(catalogRows.map((x) => [x.id, x])), catalogByName = new Map(catalogRows.map((x) => [x.name.toLocaleLowerCase('pt-BR'), x]));
@@ -251,8 +252,9 @@ async function checkin(request, env, user) {
   if (outside && distanceJustification.length < 5) return reply(request, { ok: false, error: 'O GPS está a mais de 500 m. Informe a justificativa para continuar.' }, 400);
   const front = await env.DB.prepare('SELECT id,workforce_count FROM radar_fronts WHERE id=?').bind(frontId).first(); if (!front) return reply(request, { ok: false, error: 'Frente não encontrada.' }, 404);
   const foundWorkforce = body.foundWorkforce === '' || body.foundWorkforce === null ? null : Math.round(num(body.foundWorkforce) || 0), corrections = body.corrections && typeof body.corrections === 'object' ? body.corrections : {};
-  await env.DB.prepare(`INSERT OR IGNORE INTO radar_checkins (id,client_id,front_id,inspector_user_id,result,captured_at,latitude,longitude,accuracy_m,distance_to_front_m,outside_tolerance,distance_justification,found_workforce,found_equipment_json,found_risks_json,comment,corrections_json)
+  const inserted = await env.DB.prepare(`INSERT OR IGNORE INTO radar_checkins (id,client_id,front_id,inspector_user_id,result,captured_at,latitude,longitude,accuracy_m,distance_to_front_m,outside_tolerance,distance_justification,found_workforce,found_equipment_json,found_risks_json,comment,corrections_json)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(uuid(), clientId, frontId, user.id, result, capturedAt, latitude, longitude, accuracy, distance, outside ? 1 : 0, distanceJustification || null, foundWorkforce, JSON.stringify(body.foundEquipment || []), JSON.stringify(body.foundRisks || []), comment || null, JSON.stringify(corrections)).run();
+  if (!Number(inserted?.meta?.changes)) return reply(request, { ok: true, clientId, duplicate: true, syncedAt: now() });
   if (result !== 'conforming') await env.DB.prepare('INSERT INTO radar_front_events (id,front_id,event_type,user_id,occurred_at,payload_json) VALUES (?,?,?,?,?,?)').bind(uuid(), frontId, 'inspection_divergence', user.id, capturedAt, JSON.stringify({ result, comment, foundWorkforce, foundEquipment: body.foundEquipment || [], foundRisks: body.foundRisks || [], outsideTolerance: outside, corrections })).run();
   if (result === 'stopped') await env.DB.prepare("UPDATE radar_fronts SET status='stopped',updated_by_user=?,updated_at=?,revision=revision+1,revision_token=? WHERE id=?").bind(user.id, now(), random(12), frontId).run();
   return reply(request, { ok: true, clientId, syncedAt: now() });
@@ -271,11 +273,14 @@ async function adminSaveUser(request, env, user) {
   if (!loginCode || name.length < 3 || !allowedRoles.includes(role) || !validUserCompany(role, companyId)) return reply(request, { ok: false, error: 'Selecione obrigatoriamente a contratada para perfis da empresa. Perfis FICO não podem ser vinculados a contratadas.' }, 400);
   if (companyId && !await env.DB.prepare('SELECT id FROM radar_companies WHERE id=? AND active=1').bind(companyId).first()) return reply(request, { ok: false, error: 'A contratada selecionada não existe ou está inativa.' }, 400);
   const existing = await env.DB.prepare('SELECT id,company_id FROM radar_users WHERE id=?').bind(id).first();
+  const sameLogin = await env.DB.prepare('SELECT id FROM radar_users WHERE login=? AND id<>?').bind(loginCode, id).first();
+  if (sameLogin) return reply(request, { ok: false, error: 'Já existe um usuário com este login.' }, 409);
   if (existing && user.role === 'company_admin' && existing.company_id !== user.company_id) return reply(request, { ok: false, error: 'Você não pode editar este usuário.' }, 403);
-  if (!existing && password.length < 8) return reply(request, { ok: false, error: 'A senha inicial deve ter pelo menos 8 caracteres.' }, 400);
+  if ((!existing || password) && password.length < 8) return reply(request, { ok: false, error: 'A senha inicial deve ter pelo menos 8 caracteres.' }, 400);
   let salt = null, hash = null; if (password) { salt = random(12); hash = await sha256(`${salt}:${password}`); }
   if (existing) await env.DB.prepare(`UPDATE radar_users SET company_id=?,login=?,name=?,role=?,phone=?,password_salt=COALESCE(?,password_salt),password_hash=COALESCE(?,password_hash),updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(companyId, loginCode, name, role, phone || null, salt, hash, id).run();
   else await env.DB.prepare('INSERT INTO radar_users (id,company_id,login,name,role,phone,password_salt,password_hash) VALUES (?,?,?,?,?,?,?,?)').bind(id, companyId, loginCode, name, role, phone || null, salt, hash).run();
+  if (existing && password) await env.DB.prepare('DELETE FROM radar_sessions WHERE user_id=?').bind(id).run();
   return reply(request, { ok: true, id });
 }
 async function adminStatusUser(request, env, user) {
@@ -326,9 +331,11 @@ async function adminSavePerson(request, env, user) {
 
 async function history(request, env, user) {
   const url = new URL(request.url), from = iso(url.searchParams.get('from')) || new Date(Date.now() - 90 * 86400000).toISOString(), to = iso(url.searchParams.get('to')) || now();
+  if (Date.parse(from) > Date.parse(to)) return reply(request, { ok: false, error: 'A data inicial deve ser anterior à final.' }, 400);
   if (Date.parse(to) - Date.parse(from) > 91 * 86400000) return reply(request, { ok: false, error: 'O histórico permite consultar até 90 dias por vez.' }, 400);
   const companyId = ALL_SEE_ROLES.has(user.role) ? null : user.company_id;
-  return reply(request, { ok: true, serverTime: now(), user: publicUser(user), fronts: await frontData(env, { from, to, companyId, includeAudit: true, limit: 10000 }) });
+  const fronts = await frontData(env, { from, to, companyId, includeAudit: true, limit: 10000 });
+  return reply(request, { ok: true, serverTime: now(), truncated: fronts.truncated, user: publicUser(user), fronts });
 }
 
 export async function routeRadar(request, env) {

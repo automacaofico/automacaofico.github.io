@@ -106,3 +106,87 @@ test('A11: atividade pendente nao vira vinculo de catalogo na frente ate ser apr
   const created2 = await send(env, apiaToken, 'POST', '/api/v1/radar/front/create', { ...front, managerName: 'Outro' });
   assert.equal(raw.prepare('SELECT activity_id FROM radar_front_activities WHERE front_id=?').get(created2.body.front.id).activity_id, sug.body.id);
 });
+
+const FRONT = { companyId: 'GSA-HOC', disciplineId: 'DRENAGEM', activities: [{ name: 'Concretagem' }], managerName: 'Gerente Teste', managerPhone: '62999991111', start: '2026-12-15T12:00:00.000Z', end: '2026-12-15T20:00:00.000Z', workforceCount: 10, riskLevel: 'moderate', ldlRequirement: 'not_required', segments: [{ kmStart: 10000, kmEnd: 12000 }], equipment: [{ type: 'Escavadeira', quantity: 1 }], riskIds: ['ESCAVACAO'] };
+const CHECKIN = { clientId: 'cli-1', capturedAt: '2026-12-15T13:00:00.000Z', latitude: -16.1, longitude: -49.2, result: 'stopped', comment: 'parada' };
+
+test('A09: reenvio do mesmo check-in nao duplica evento nem revisao', async () => {
+  const { env, raw, adminToken } = await setup();
+  const created = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', FRONT);
+  const id = created.body.front.id;
+  const first = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, frontId: id });
+  const events = () => Number(raw.prepare("SELECT COUNT(*) n FROM radar_front_events WHERE front_id=? AND event_type='inspection_divergence'").get(id).n), rev = () => Number(raw.prepare('SELECT revision FROM radar_fronts WHERE id=?').get(id).revision);
+  const afterFirst = { events: events(), rev: rev() };
+  const again = await send(env, adminToken, 'POST', '/api/v1/radar/checkin', { ...CHECKIN, frontId: id });
+  assert.equal(first.status, 200); assert.equal(again.status, 200);
+  assert.deepEqual({ events: events(), rev: rev() }, afterFirst);
+  assert.equal(Number(raw.prepare('SELECT COUNT(*) n FROM radar_checkins WHERE front_id=?').get(id).n), 1);
+});
+
+test('A14: entradas invalidas devolvem 400/409, nao 503', async () => {
+  const { env, adminToken } = await setup();
+  const eq = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, equipment: [null] });
+  assert.equal(eq.status, 200, 'linha de equipamento vazia e ignorada, sem derrubar o servidor');
+  const insp = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, inspectorUserId: 'nao-existe' });
+  assert.equal(insp.status, 400);
+  const dup = await send(env, adminToken, 'POST', '/api/v2/admin/radar/user/save', { login: 'ADM-APIA', name: 'Outro Admin', role: 'company_admin', companyId: 'APIA', password: 'SenhaDaApia-123' });
+  assert.equal(dup.status, 409);
+});
+
+test('A21: historico recusa intervalo invertido', async () => {
+  const { env, adminToken } = await setup();
+  const res = await send(env, adminToken, 'GET', '/api/v1/radar/history?from=2026-12-20T00:00:00.000Z&to=2026-12-10T00:00:00.000Z');
+  assert.equal(res.status, 400);
+});
+
+test('A22/A23: reset com senha curta e recusado; reset valido encerra sessoes antigas', async () => {
+  const { env, raw, adminToken, apiaToken } = await setup();
+  const id = raw.prepare("SELECT id FROM radar_users WHERE login='ADM-APIA'").get().id;
+  const weak = await send(env, adminToken, 'POST', '/api/v2/admin/radar/user/save', { id, login: 'ADM-APIA', name: 'Admin Apia', role: 'company_admin', companyId: 'APIA', password: 'x' });
+  assert.equal(weak.status, 400);
+  assert.equal((await send(env, apiaToken, 'GET', '/api/v2/admin/radar/state')).status, 200, 'sessao segue valida apos reset recusado');
+  const ok = await send(env, adminToken, 'POST', '/api/v2/admin/radar/user/save', { id, login: 'ADM-APIA', name: 'Admin Apia', role: 'company_admin', companyId: 'APIA', password: 'NovaSenha-12345' });
+  assert.equal(ok.status, 200);
+  assert.equal((await send(env, apiaToken, 'GET', '/api/v2/admin/radar/state')).status, 401, 'token anterior deixa de valer');
+  assert.equal((await send(env, null, 'POST', '/api/v1/radar/login', { login: 'ADM-APIA', password: 'NovaSenha-12345', companyId: 'APIA' })).status, 200);
+});
+
+test('A15/A16/A18/A20/A21/A26: ajustes de tela presentes no codigo', () => {
+  const radar = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'radar');
+  const op = fs.readFileSync(path.join(radar, 'operacao', 'app.js'), 'utf8'), hi = fs.readFileSync(path.join(radar, 'historico', 'app.js'), 'utf8'), ad = fs.readFileSync(path.join(radar, 'admin', 'app.js'), 'utf8');
+  assert.match(op, /canInspect\(\)\|\|\(canCreate\(\)&&f\.company_id===state\.user\.companyId\)/);
+  assert.match(op, /status-filter'\);if\(sf\.options\.length<2\)/);
+  assert.match(op, /notify\(\$\('front-message'\),''\)/);
+  assert.match(hi, /Informe as datas inicial e final/);
+  assert.match(hi, /\^\[=\+\\-@/);
+  assert.match(ad, /ArrowRight: 1, ArrowLeft: -1/);
+});
+
+test('A28: eixo vai ate 292+260 (Pacote 08) e recusa alem disso; historico informa truncamento', async () => {
+  const { env, adminToken } = await setup();
+  const ok = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, segments: [{ kmStart: 292100, kmEnd: 292260 }] });
+  assert.equal(ok.status, 200);
+  const over = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, managerName: 'Outro', segments: [{ kmStart: 292100, kmEnd: 292261 }] });
+  assert.equal(over.status, 400);
+  const hist = await send(env, adminToken, 'GET', '/api/v1/radar/history?from=2026-12-01T00:00:00.000Z&to=2026-12-31T00:00:00.000Z');
+  assert.equal(hist.body.truncated, false); assert.equal(hist.body.fronts.length, 1);
+  assert.equal(hist.body.fronts[0].segments.length, 1); assert.equal(hist.body.fronts[0].risks.length, 1);
+});
+
+test('A27: filhos de cada frente vem so da propria frente (duas frentes, sem mistura)', async () => {
+  const { env, adminToken } = await setup();
+  const a = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, managerName: 'Gerente A', segments: [{ kmStart: 1000, kmEnd: 2000 }, { kmStart: 3000, kmEnd: 4000 }] });
+  const b = await send(env, adminToken, 'POST', '/api/v1/radar/front/create', { ...FRONT, managerName: 'Gerente B', segments: [{ kmStart: 9000, kmEnd: 9500 }], equipment: [{ type: 'Retroescavadeira', quantity: 2 }] });
+  const hist = await send(env, adminToken, 'GET', '/api/v1/radar/history?from=2026-12-01T00:00:00.000Z&to=2026-12-31T00:00:00.000Z');
+  const fa = hist.body.fronts.find((x) => x.id === a.body.front.id), fb = hist.body.fronts.find((x) => x.id === b.body.front.id);
+  assert.equal(fa.segments.length, 2); assert.equal(fb.segments.length, 1);
+  assert.deepEqual(fb.equipment.map((x) => x.type), ['Retroescavadeira']); assert.deepEqual(fa.equipment.map((x) => x.type), ['Escavadeira']);
+});
+
+test('A17/A19/A27: ajustes de tela presentes no codigo', () => {
+  const radar = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'radar');
+  const rd = (p) => fs.readFileSync(path.join(radar, p), 'utf8');
+  assert.match(rd('operacao/app.js'), /alterada por outro\/i\.test\(err\.message\)/);
+  assert.match(rd('sala/app.js'), /pagesIdx/);
+  assert.match(rd('historico/app.js'), /Resultado limitado às 10\.000 frentes/);
+});
