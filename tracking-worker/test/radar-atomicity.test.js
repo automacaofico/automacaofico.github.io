@@ -60,7 +60,7 @@ const names = (raw, id) => raw.prepare('SELECT activity_name FROM radar_front_ac
 
 test('A02: criação grava frente, atividades, trecho, risco e evento juntos, com código sequencial', async () => {
   const { call, raw } = await setup();
-  const a = await call('front/create', BASE), b = await call('front/create', BASE);
+  const a = await call('front/create', BASE), b = await call('front/create', { ...BASE, managerName: 'Outro Gerente' });
   assert.equal(a.status, 200); assert.equal(a.body.front.permanentCode, 'RAD-00001'); assert.equal(b.body.front.permanentCode, 'RAD-00002');
   const id = a.body.front.id;
   assert.deepEqual(names(raw, id), ['Concretagem', 'Drenagem']);
@@ -122,7 +122,7 @@ test('A08: data sem fuso é horário de Brasília (-03:00), não UTC', async () 
   assert.equal(res.status, 200);
   const row = raw.prepare('SELECT planned_start,planned_end FROM radar_fronts WHERE id=?').get(res.body.front.id);
   assert.equal(row.planned_start, '2026-12-15T03:30:00.000Z'); assert.equal(row.planned_end, '2026-12-15T05:30:00.000Z');
-  const withZone = await call('front/create', { ...BASE, start: '2026-12-15T00:30:00-03:00', end: '2026-12-15T02:30:00-03:00' });
+  const withZone = await call('front/create', { ...BASE, managerName: 'Gerente Com Fuso', start: '2026-12-15T00:30:00-03:00', end: '2026-12-15T02:30:00-03:00' });
   assert.equal(raw.prepare('SELECT planned_start FROM radar_fronts WHERE id=?').get(withZone.body.front.id).planned_start, '2026-12-15T03:30:00.000Z');
 });
 
@@ -134,4 +134,14 @@ test('A10: KM em branco é recusado; frente pontual (KM inicial = final) e KM 0 
   const { call, raw } = await setup();
   const res = await call('front/create', { ...BASE, segments: [{ kmStart: null, kmEnd: null }] });
   assert.equal(res.status, 400); assert.equal(count(raw, 'radar_fronts'), 0);
+});
+
+test('A13: reenvio do mesmo cadastro em seguida devolve a frente já criada, sem duplicar', async () => {
+  const { call, raw } = await setup();
+  const first = await call('front/create', BASE), again = await call('front/create', BASE);
+  assert.equal(first.status, 200); assert.equal(again.status, 200);
+  assert.equal(again.body.duplicate, true); assert.equal(again.body.front.id, first.body.front.id); assert.equal(again.body.front.permanentCode, 'RAD-00001');
+  assert.equal(count(raw, 'radar_fronts'), 1);
+  const different = await call('front/create', { ...BASE, activities: [{ name: 'Outra atividade' }] });
+  assert.equal(different.body.front.permanentCode, 'RAD-00002', 'cadastro diferente não é duplicata');
 });

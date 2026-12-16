@@ -194,6 +194,10 @@ async function createFront(request, env, user) {
   const body = await request.json().catch(() => ({})), valid = await validateFrontBody(env, body, user);
   if (valid.error) return reply(request, { ok: false, error: valid.error }, 400);
   const d = valid.data, id = uuid(), time = now(), revisionToken = random(12);
+  // reenvio do mesmo cadastro (clique duplo, nova tentativa de rede): devolve a frente já criada em vez de duplicar
+  const repeated = await env.DB.prepare('SELECT id,permanent_code FROM radar_fronts WHERE created_by_user=? AND company_id=? AND manager_name=? AND activity_name=? AND planned_start=? AND planned_end=? AND created_at>=? LIMIT 1')
+    .bind(user.id, d.companyId, d.managerName, d.activityName, d.start, d.end, new Date(Date.now() - 60000).toISOString()).first();
+  if (repeated) return reply(request, { ok: true, duplicate: true, front: { id: repeated.id, permanentCode: repeated.permanent_code } });
   const insertFront = env.DB.prepare(`INSERT INTO radar_fronts (id,sequence_number,permanent_code,company_id,subcontractor,manager_name,manager_phone,safety_technician,inspector_user_id,discipline_id,activity_id,activity_name,ldl_requirement,description,workforce_count,risk_level,planned_start,planned_end,status,created_by_user,created_at,revision_token)
     SELECT ?, n, 'RAD-' || substr('00000' || n, -5), ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'scheduled',?,?,? FROM (SELECT COALESCE(MAX(sequence_number),0)+1 AS n FROM radar_fronts)`).bind(id, d.companyId, d.subcontractor || null, d.managerName, d.managerPhone, d.safetyTechnician || null, d.inspectorUserId, d.disciplineId, d.activityId, d.activityName, d.ldlRequirement, d.description || null, d.workforce, d.riskLevel, d.start, d.end, user.id, time, revisionToken);
   for (let attempt = 1; ; attempt++) {
