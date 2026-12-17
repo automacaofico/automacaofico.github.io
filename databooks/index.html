@@ -227,6 +227,7 @@
 </div>
 
 <div class="wrap">
+  <div class="ctrl"><span class="lab">Regional</span><div class="seg" id="regF"><button type="button" class="on" data-r="">Todas</button><button type="button" data-r="REG.01">Regional 1 (REG.01)</button><button type="button" data-r="REG.02">Regional 2 (REG.02)</button></div></div>
   <div class="nav">
     <a href="#pg">Painel gerencial</a><a href="#pz">Prazos</a><a href="#cp">Capítulos</a>
     <button type="button" class="bppt" id="btnPpt">⬇ Exportar PowerPoint</button>
@@ -308,7 +309,7 @@
 <script>
 (function () {
   'use strict';
-  var D = null, P = null, HOJE = new Date(), META = 30, MNOTA = 1, abertos = {};
+  var D = null, P = null, PA = null, REGF = '', HOJE = new Date(), META = 30, MNOTA = 1, abertos = {};
   HOJE = new Date(HOJE.getFullYear(), HOJE.getMonth(), HOJE.getDate());
   var CAPS = ['Cap. I', 'Cap. II', 'Cap. III', 'Cap. IV', 'Cap. V'];
   var CAPN = ['Cap. I — Gestão da Qualidade', 'Cap. II — Doc. Téc. Fabricação', 'Cap. III — Doc. Téc. Execução', 'Cap. IV — RNC', 'Cap. V — As Built'];
@@ -407,17 +408,18 @@
   // ---------- DASHBOARD ----------
   function painelGerencial() {
     var R1 = conta(P.linhas.filter(function (x) { return x.reg === 'REG.01' && x.emp; })), R2 = conta(P.linhas.filter(function (x) { return x.reg === 'REG.02' && x.emp; }));
+    var REGS = [['REG.01', 'REG.01 — Pacotes 01 a 03', R1], ['REG.02', 'REG.02 — Pacotes 04 a 08', R2]].filter(function (r) { return !REGF || r[0] === REGF; });
     var T = { n: R1.n + R2.n, ap: R1.ap + R2.ap, tr: R1.tr + R2.tr, an: R1.an + R2.an, de: R1.de + R2.de, ss: R1.ss + R2.ss }; T.p = T.n ? T.ap / T.n : 0;
-    $('pgSub').textContent = 'Fonte: abas REG.01 e REG.02 da planilha ' + D.arquivo + ' · atualizado em ' + hoje() + '.';
-    $('k1').innerHTML = kpi('Total de BKs', fmt(T.n), 'REG.01 + REG.02', 'var(--x-ap)') + kpi('Aprovados', fmt(T.ap), 'Status = Aprovado', 'var(--x-ap)') +
+    $('pgSub').textContent = 'Fonte: ' + (REGF ? 'aba ' + REGF + ' (' + rotReg() + ')' : 'abas REG.01 e REG.02') + ' da planilha ' + D.arquivo + ' · atualizado em ' + hoje() + '.';
+    $('k1').innerHTML = kpi('Total de BKs', fmt(T.n), REGF || 'REG.01 + REG.02', 'var(--x-ap)') + kpi('Aprovados', fmt(T.ap), 'Status = Aprovado', 'var(--x-ap)') +
       kpi('Em tratamento', fmt(T.tr), 'Devolvidos à contratada', 'var(--x-tr)') + kpi('Em análise', fmt(T.an), 'OIA / Vale', 'var(--x-an)') +
       kpi('Em desenvolvimento', fmt(T.de), 'Não submetidos', 'var(--x-de)') + kpi('% aprovação', pc1(T.p), 'Aprovados / Total', 'var(--x-ap)');
     var cab = '<thead><tr><th>Registro</th><th>Aba</th><th>BKs</th><th>Aprovado</th><th>Em tratamento</th><th>Em análise (OIA / Vale)</th><th>Em desenvolvimento</th><th>Sem status</th><th>% Aprovado</th></tr></thead>';
     var lin = function (rot, aba, c, tot) { return '<tr' + (tot ? ' class="tot"' : '') + '><td' + (tot ? '' : ' class="e"') + '>' + rot + '</td><td class="cn">' + aba + '</td><td class="cn">' + c.n + '</td><td class="cn">' + dz(c.ap) + '</td><td class="cn red">' + dz(c.tr) + '</td><td class="cn">' + dz(c.an) + '</td><td class="cn">' + dz(c.de) + '</td><td class="cn">' + dz(c.ss) + '</td><td class="cn">' + pc1(c.p) + '</td></tr>'; };
-    $('tReg').innerHTML = cab + '<tbody>' + lin('REG.01 — Pacotes 01 a 03', 'REG.01', R1) + lin('REG.02 — Pacotes 04 a 08', 'REG.02', R2) + lin('Total geral', '', T, true) + '</tbody>';
+    $('tReg').innerHTML = cab + '<tbody>' + REGS.map(function (r) { return lin(r[1], r[0], r[2]); }).join('') + lin('Total geral', '', T, true) + '</tbody>';
     $('gDon').innerHTML = donut([{ k: 'Aprovado', v: T.ap, c: COR.ap }, { k: 'Em tratamento', v: T.tr, c: COR.tr }, { k: 'Em análise (OIA / Vale)', v: T.an, c: COR.an }, { k: 'Em desenvolvimento', v: T.de, c: COR.de }]);
     var ks = [{ k: 'ap', n: 'Aprovado', c: COR.ap }, { k: 'tr', n: 'Em tratamento', c: COR.tr }, { k: 'an', n: 'Em análise (OIA / Vale)', c: COR.an }, { k: 'de', n: 'Em desenvolvimento', c: COR.de }];
-    $('gReg').innerHTML = '<div style="padding:30px 0 10px">' + hbars([{ lab: 'REG.01', vals: R1 }, { lab: 'REG.02', vals: R2 }], ks, true) + '</div>';
+    $('gReg').innerHTML = '<div style="padding:30px 0 10px">' + hbars(REGS.map(function (r) { return { lab: r[0], vals: r[2] }; }), ks, true) + '</div>';
     // por empresa (empresa + registro), como a tabela da planilha
     var G = {}, ordem = [];
     P.linhas.forEach(function (x) { if (!x.emp) return; var k = x.reg + '|' + x.emp; if (!G[k]) { G[k] = []; ordem.push(k); } G[k].push(x); });
@@ -444,7 +446,7 @@
         '</td><td class="cn' + (r.media > META ? ' red' : '') + '">' + fmt(r.media) + '</td><td class="cn' + (r.max > META ? ' red' : '') + '">' + fmt(r.max) + '</td><td class="cn"><span class="sit ' + (r.crit ? 'cr">Crítico' : 'ok">No prazo') + '</span></td></tr>'; }).join('') + '</tbody>';
     $('gTop').innerHTML = hbars(R.slice(0, 10).map(function (r) { return { lab: r.emp, vals: { c: r.crit, o: r.pend - r.crit } }; }), [{ k: 'c', n: 'Crítico (acima da meta)', c: COR.tr }, { k: 'o', n: 'Até a meta', c: COR.ap }]);
     $('gPzDon').innerHTML = donut([{ k: 'Até a meta', v: G.pend - G.crit, c: COR.ap }, { k: 'Crítico', v: G.crit, c: COR.tr }], 240);
-    var sel = $('selEmp'), atual = sel.value || (R.length ? R[0].emp : '');
+    var sel = $('selEmp'), atual = P.empOrd.indexOf(sel.value) >= 0 ? sel.value : (R.length ? R[0].emp : P.empOrd[0] || '');
     sel.innerHTML = P.empOrd.map(function (e) { return '<option' + (e === atual ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('');
     porEmpresa(G);
   }
@@ -477,7 +479,8 @@
     });
     var emp = [];
     P.status.forEach(function (s) { if (s.emp && emp.indexOf(s.emp) < 0) emp.push(s.emp); });
-    $('selCap').innerHTML = '<option value="">(Todas)</option>' + emp.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('');
+    var cv = $('selCap').value;
+    $('selCap').innerHTML = '<option value="">(Todas)</option>' + emp.map(function (e) { return '<option' + (e === cv ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('');
   }
   function q(v) { if (v == null) return '<td class="q na">sem nota</td>'; return '<td class="q ' + (v >= 0.99995 ? 'ok' : v >= 0.7 ? 'pa' : 'cr') + '">' + pc1(v) + '</td>'; }
   function capitulos() {
@@ -530,13 +533,24 @@
     $('foot').textContent = 'Planilha ' + D.arquivo + ' (referência ' + dtf(D.dataRef) + '). Dias calculados com a data de hoje (' + hoje() + '), como na planilha.';
   }
 
-  function tudo() { montarAux(); painelGerencial(); prazos(); prepStatus(); capitulos(); criterios(); }
+  function rotReg() { return REGF === 'REG.01' ? 'Regional 1' : REGF === 'REG.02' ? 'Regional 2' : 'Regionais 1 e 2'; }
+  window.dbRegional = function () { return rotReg() + (REGF ? ' (' + REGF + ')' : ' (REG.01 + REG.02)'); };
+  function filtrar() {   // Regional 1 = REG.01, Regional 2 = REG.02; na aba STATUS, "REG.01 / REG.02" entra nas duas
+    P = { linhas: PA.linhas.filter(function (x) { return !REGF || x.reg === REGF; }),
+          status: PA.status.filter(function (s) { return !REGF || String(s.reg || '').indexOf(REGF) >= 0; }) };
+  }
+  function tudo() { filtrar(); montarAux(); painelGerencial(); prazos(); prepStatus(); capitulos(); criterios(); }
+  $('regF').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b || !PA) return;
+    REGF = b.dataset.r; [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+    abertos = {}; tudo();
+  });
   $('selEmp').addEventListener('change', function () { porEmpresa(); });
   $('selCap').addEventListener('change', function () { abertos = {}; capitulos(); });
   $('tMapa').addEventListener('click', function (ev) { var tr = ev.target.closest('tr.clk'); if (!tr) return; abertos[tr.dataset.id] = !abertos[tr.dataset.id]; capitulos(); });
   fetch('dados.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
-    D = j; P = j.planilha; META = j.metaDias || 30; MNOTA = j.metaNota || 1;
-    if (!P) { $('pgSub').textContent = 'Dados da planilha não encontrados.'; return; }
+    D = j; PA = j.planilha; META = j.metaDias || 30; MNOTA = j.metaNota || 1;
+    if (!PA) { $('pgSub').textContent = 'Dados da planilha não encontrados.'; return; }
     tudo();
   }).catch(function (e) { $('pgSub').textContent = 'Não consegui carregar os dados: ' + e.message; });
 })();
@@ -547,8 +561,8 @@
   var t = function (sel) { var e = document.querySelector(sel); return e ? e.textContent.trim().replace(/\s+/g, ' ') : ''; };
   document.getElementById('btnPpt').addEventListener('click', function () {
     exportarPpt({
-      arquivo: 'Databooks_FICO', painel: 'Databooks',
-      contexto: function () { return 'REG.01 + REG.02 · ' + t('#foot').split('.')[0]; },
+      arquivo: (function () { var b = document.querySelector('#regF button.on'); var r = b ? b.dataset.r : ''; return 'Databooks_FICO' + (r === 'REG.01' ? '_Regional1' : r === 'REG.02' ? '_Regional2' : ''); })(), painel: 'Databooks',
+      contexto: function () { return (window.dbRegional ? dbRegional() : 'REG.01 + REG.02') + ' · ' + t('#foot').split('.')[0]; },
       quadros: [
         { el: '#pgKpis', titulo: 'Controle de databooks (BK) — painel gerencial' },
         { el: '#pgReg', titulo: 'Status por registro' },
