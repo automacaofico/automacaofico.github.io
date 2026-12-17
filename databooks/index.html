@@ -163,6 +163,53 @@
   .resumoCap div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;color:var(--ink-soft);}
   .resumoCap b{display:block;font-size:13px;color:var(--ink);margin-bottom:3px;}
   @media (max-width:760px){ .resumoCap{grid-template-columns:1fr 1fr;} .pacs,.fases{grid-template-columns:1fr;} .fs::after{display:none;} }
+  /* painéis da planilha STATUS - BK (DASHBOARD, DASH_PRAZOS, DASH_CAPITULOS) */
+  :root{ --x-ap:#12857f; --x-tr:#c0392b; --x-an:#d9a400; --x-de:#8a94a3; }
+  .nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px;}
+  .nav a{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink-mid);text-decoration:none;}
+  .nav a:hover{border-color:var(--navy);color:var(--navy);}
+  .bppt{margin-left:auto;font:inherit;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;}
+  .bppt:hover{background:var(--navy-deep);} .bppt:disabled{opacity:.6;cursor:wait;}
+  h2.bloco{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:30px;letter-spacing:.02em;color:var(--navy-deep);margin:34px 0 4px;padding-top:6px;border-top:3px solid var(--x-ap);}
+  h2.bloco:first-of-type{margin-top:4px;}
+  .blsub{font-size:13px;color:var(--ink-soft);margin:0 0 14px;}
+  .k6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+  .k8{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .kx{border:1px solid var(--line);border-top:3px solid var(--c,var(--line));border-radius:12px;padding:12px 14px;background:var(--paper);text-align:center;}
+  .kx .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
+  .kx .v{font-size:34px;line-height:1.1;margin-top:6px;color:var(--c,var(--ink));}
+  .kx .v.txt{font-size:26px;}
+  .kx .d{font-size:11.5px;color:var(--ink-soft);margin-top:4px;font-style:italic;}
+  table.t thead th{background:var(--x-ap);color:#fff;border-bottom:none;text-align:center;white-space:normal;}
+  table.t thead th:first-child{text-align:left;}
+  table.t td.cn{text-align:center;font-variant-numeric:tabular-nums;}
+  table.t td.red{color:var(--x-tr);font-weight:700;}
+  table.t tr.tot td{background:color-mix(in srgb,var(--x-ap) 12%,var(--paper));}
+  .pbar{position:relative;height:18px;border-radius:4px;background:transparent;min-width:90px;}
+  .pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--x-ap),color-mix(in srgb,var(--x-ap) 25%,var(--paper)));}
+  .pbar span{position:relative;display:block;text-align:right;font-size:12.5px;font-weight:600;color:var(--ink);padding-right:4px;line-height:18px;}
+  .g2{display:grid;grid-template-columns:2fr 3fr;gap:16px;}
+  .g2b{display:grid;grid-template-columns:3fr 2fr;gap:16px;}
+  .gt{font-size:14px;font-weight:700;color:var(--ink-mid);text-align:center;margin:0 0 10px;}
+  .lgx{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px;color:var(--ink-mid);margin-top:8px;}
+  .lgx span{display:inline-flex;align-items:center;gap:6px;} .lgx i{display:inline-block;width:11px;height:11px;border-radius:2px;}
+  .hb{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:7px 0;font-size:12.5px;}
+  .hb .r{display:flex;height:24px;gap:2px;}
+  .hb .r i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:11.5px;font-weight:700;min-width:0;overflow:hidden;}
+  .hb .lb{text-align:right;color:var(--ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sel{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--x-an) 60%,var(--line));background:color-mix(in srgb,var(--x-an) 10%,var(--paper));border-radius:12px;}
+  .sel b{font-size:13px;color:var(--ink);} .sel select{font:inherit;font-size:14px;font-weight:700;color:var(--navy);padding:6px 10px;border-radius:8px;border:1px solid var(--line);min-width:260px;background:var(--paper);}
+  .sel span{font-size:12px;color:var(--ink-soft);font-style:italic;}
+  .sit{font-weight:700;} .sit.cr{color:var(--x-tr);} .sit.ok{color:var(--x-ap);}
+  td.dcr{background:color-mix(in srgb,var(--x-tr) 22%,var(--paper));color:var(--x-tr)!important;font-weight:700;}
+  .crb{display:inline-block;min-width:28px;padding:1px 6px;border-radius:4px;font-weight:700;color:var(--x-tr);background:linear-gradient(90deg,color-mix(in srgb,var(--x-tr) 25%,var(--paper)),transparent);}
+  .fase{font-weight:600;} .fase.tr{color:var(--x-tr);} .fase.an{color:#b07f00;} .fase.de{color:var(--x-de);} .fase.ap{color:var(--x-ap);}
+  .obsx{font-size:12px;color:var(--ink-mid);max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mc thead th{background:var(--x-ap);color:#fff;border-radius:6px;text-align:center;} .mc thead th:first-child,.mc thead th.l{text-align:left;}
+  .mc th.cp span{color:#e6f4f3;}
+  .conf{font-size:12px;color:var(--ink-soft);font-style:italic;margin:8px 0 0;}
+  .crit li{margin:3px 0;}
+  @media (max-width:900px){ .k6{grid-template-columns:repeat(3,1fr);} .g2,.g2b{grid-template-columns:1fr;} }
 </style>
 </head>
 <body>
@@ -174,162 +221,352 @@
     <div class="band-text">
       <p class="kicker">Ferrovia de Integração Centro-Oeste</p>
       <h1 class="display">Databooks</h1>
-      <p>Regional 1 · Pacotes 1 a 3. Quantos databooks estão aprovados, quais ainda faltam e em que fase cada um está, a partir da planilha STATUS - BK.</p>
+      <p>Controle de databooks (BK) da planilha STATUS - BK, abas REG.01 (Pacotes 1 a 3) e REG.02 (Pacotes 4 a 8): painel gerencial, prazos por empresa e análise por capítulo, com as mesmas contas da planilha.</p>
     </div>
   </div>
 </div>
 
 <div class="wrap">
-  <div class="ctrl">
-    <span class="lab">Pacote</span><div class="seg" id="fPac">
-      <button type="button" data-v="t" class="on">Todos</button><button type="button" data-v="1">Pacote 1</button><button type="button" data-v="2">Pacote 2</button><button type="button" data-v="3">Pacote 3</button>
-    </div>
+  <div class="nav">
+    <a href="#pg">Painel gerencial</a><a href="#pz">Prazos</a><a href="#cp">Capítulos</a>
+    <button type="button" class="bppt" id="btnPpt">⬇ Exportar PowerPoint</button>
   </div>
 
-  <section class="card hero2" aria-live="polite">
-    <div class="gauge">
-      <svg viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="trk" cx="100" cy="100" r="86" fill="none" stroke-width="16"/>
-        <circle class="val" id="gVal" cx="100" cy="100" r="86" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="540.35" stroke-dashoffset="540.35"/>
-      </svg>
-      <div class="center"><div class="pct display num" id="gPct">—</div><div class="lbl">Aprovados</div></div>
-    </div>
-    <div>
-      <div class="kpis" id="kpis"></div>
-      <div class="pacs" id="pacs" style="margin-top:14px"></div>
-      <p class="sub" id="heroSub">Carregando dados…</p>
-    </div>
-  </section>
+  <!-- ===== DASHBOARD ===== -->
+  <h2 class="bloco" id="pg">Controle de databooks (BK) — painel gerencial</h2>
+  <p class="blsub" id="pgSub"></p>
+  <section class="card" id="pgKpis"><div class="k6" id="k1"></div></section>
 
-  <h2 class="sec">Pendentes de aprovação por fase</h2>
-  <div class="fases" id="fases"></div>
+  <h2 class="sec">Status por registro</h2>
+  <section class="card" id="pgReg"><div class="tablewrap"><table class="t" id="tReg"></table></div></section>
 
-  <h2 class="sec">Databooks pendentes de aprovação</h2>
-  <p class="visnota" id="lsNota"></p>
-  <section class="card"><div class="tablewrap"><table class="t" id="tPend"></table></div></section>
+  <h2 class="sec">Visão gráfica</h2>
+  <div class="g2" id="pgGraf">
+    <section class="card"><p class="gt">Distribuição geral de status</p><div id="gDon"></div></section>
+    <section class="card"><p class="gt">Status por registro (%)</p><div id="gReg"></div></section>
+  </div>
 
-  <h2 class="sec">Mapa de calor — o que falta ajustar em cada databook</h2>
+  <h2 class="sec">Status por empresa</h2>
+  <section class="card" id="pgEmp"><div class="tablewrap"><table class="t" id="tEmp"></table></div><p class="conf" id="empConf"></p></section>
+
+  <!-- ===== DASH_PRAZOS ===== -->
+  <h2 class="bloco" id="pz">Prazos dos databooks — ponto crítico por empresa</h2>
+  <p class="blsub" id="pzSub"></p>
+  <section class="card" id="pzKpis"><div class="k6" id="k2"></div></section>
+
+  <h2 class="sec">Visão geral — ranking de empresas pelo ponto crítico</h2>
+  <p class="visnota">Ordenado por quantidade de BKs críticos (acima da meta) e depois por pendências.</p>
+  <section class="card" id="pzRank"><div class="tablewrap"><table class="t" id="tRank"></table></div></section>
+
+  <h2 class="sec">Visão geral — gráficos</h2>
+  <div class="g2b" id="pzGraf">
+    <section class="card"><p class="gt">Top 10 empresas — pendências até a meta x críticas</p><div id="gTop"></div></section>
+    <section class="card"><p class="gt">Pendências: dentro x acima da meta</p><div id="gPzDon"></div></section>
+  </div>
+
+  <h2 class="sec">Visão por empresa</h2>
+  <div class="sel"><b>▶ Selecione a empresa:</b><select id="selEmp"></select><span>cartões, gráficos e lista abaixo se atualizam.</span></div>
+  <section class="card" id="peKpis"><div class="k6" id="k3"></div></section>
+  <div class="g2b" id="peGraf" style="margin-top:16px">
+    <section class="card"><p class="gt">Dias corridos por BK pendente x meta</p><div id="gDias"></div></section>
+    <section class="card"><p class="gt" id="gCmpT">Empresa x geral (dias)</p><div id="gCmp"></div></section>
+  </div>
+  <h2 class="sec" id="peListaT">BKs pendentes da empresa selecionada (maior tempo primeiro)</h2>
+  <section class="card" id="peLista"><div class="tablewrap"><table class="t" id="tPe"></table></div></section>
+
+  <!-- ===== DASH_CAPITULOS ===== -->
+  <h2 class="bloco" id="cp">Análise de databooks por capítulo — painel gerencial</h2>
+  <p class="blsub" id="cpSub"></p>
+  <div class="sel"><b>▶ Empresa:</b><select id="selCap"></select><span>cartões, tabela, gráficos e mapa de calor se ajustam. "(Todas)" mostra tudo.</span></div>
+  <h2 class="sec">Resultado das análises</h2>
+  <section class="card" id="cpKpis"><div class="k8" id="k4"></div></section>
+
+  <h2 class="sec">Aderência por capítulo</h2>
+  <div class="g2b" id="cpTab" style="grid-template-columns:3fr 1fr">
+    <section class="card"><div class="tablewrap"><table class="t" id="tCap"></table></div></section>
+    <section class="card"><p class="gt">BKs x meta</p><div id="gCapDon"></div></section>
+  </div>
+
+  <h2 class="sec">Visão gráfica</h2>
+  <div class="g2" id="cpGraf" style="grid-template-columns:1fr 1fr">
+    <section class="card"><p class="gt">Aderência média por capítulo x meta</p><div id="gAder"></div></section>
+    <section class="card"><p class="gt">Onde estão as pendências: BKs abaixo da meta por capítulo</p><div id="gAbx"></div></section>
+  </div>
+
+  <h2 class="sec">Mapa de calor por databook — o que precisa ajustar (menor nota primeiro)</h2>
   <p class="visnota" id="mcNota"></p>
-  <section class="card">
+  <section class="card" id="cpMapa">
     <div class="leg3" id="mcLeg"></div>
-    <div class="resumoCap" id="mcRes"></div>
     <div class="tablewrap"><table class="mc" id="tMapa"></table></div>
   </section>
 
+  <h2 class="sec">Critérios e notas</h2>
+  <section class="card"><ul class="method crit" id="crit"></ul></section>
   <p class="foot" id="foot"></p>
 </div>
 
-<script src="../prazos.js"></script>
 <script>
 (function () {
   'use strict';
-  var D = null, st = { pac: 't', fase: '' }, abertos = {};
-  // fases de um databook até a aprovação (coluna Status BK)
-  var FASES = [
-    { k: 'Em desenvolvimento', c: 'var(--s-de)', cls: 'de', d: 'contratada ainda não submeteu' },
-    { k: 'Em tratamento', c: 'var(--s-tr)', cls: 'tr', d: 'devolvido à contratada para correção' },
-    { k: 'Em análise OIA', c: 'var(--s-an)', cls: 'an', d: 'OIA analisando' },
-    { k: 'Em análise Vale', c: 'var(--navy)', cls: 'an', d: 'Vale analisando' }
-  ];
+  var D = null, P = null, HOJE = new Date(), META = 30, MNOTA = 1, abertos = {};
+  HOJE = new Date(HOJE.getFullYear(), HOJE.getMonth(), HOJE.getDate());
+  var CAPS = ['Cap. I', 'Cap. II', 'Cap. III', 'Cap. IV', 'Cap. V'];
+  var CAPN = ['Cap. I — Gestão da Qualidade', 'Cap. II — Doc. Téc. Fabricação', 'Cap. III — Doc. Téc. Execução', 'Cap. IV — RNC', 'Cap. V — As Built'];
+  var COR = { ap: 'var(--x-ap)', tr: 'var(--x-tr)', an: 'var(--x-an)', de: 'var(--x-de)' };
+  function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function fmt(n) { return n == null || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 0 }); }
-  function pct(a, b) { return b ? (100 * a / b).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '%' : '—'; }
-  function p100(v) { return v == null ? '—' : Math.round(v * 100) + '%'; }
-  function dtf(s) { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return s ? esc(s) : '—'; var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
-  function pacs(b) { return b.pacotes.map(function (p) { return 'P' + p; }).join(', '); }
-  function faseDe(b) { for (var i = 0; i < FASES.length; i++) if (FASES[i].k === b.status) return i; return /an[aá]lise/i.test(b.status) ? 2 : 0; }
-  function pill(b) { var f = FASES[faseDe(b)]; return '<span class="pill ' + f.cls + '">' + esc(b.status || 'sem status') + '</span>'; }
-  function prazoPac(p) { var P = window.FICO_PRAZOS && window.FICO_PRAZOS.pacotes['PCT ' + p]; if (!P) return null; var x = P.data.split('/'); return { txt: P.txt, iso: x[2] + '-' + x[1] + '-' + x[0] }; }
-  function prazoBk(b) { var ps = b.pacotes.map(prazoPac).filter(Boolean).sort(function (x, y) { return x.iso < y.iso ? -1 : 1; }); return ps[0] || null; }
-  function doPac(b, p) { return p === 't' || b.pacotes.indexOf(+p) >= 0; }
-  function stack(L) {
-    var n = L.length, ap = L.filter(function (b) { return b.status === 'Aprovado'; }).length;
-    return '<div class="stack" style="height:8px">' + (ap ? '<i style="width:' + (100 * ap / n) + '%;background:var(--s-ap)"></i>' : '') +
-      FASES.map(function (f, i) { var k = L.filter(function (b) { return b.status !== 'Aprovado' && faseDe(b) === i; }).length; return k ? '<i style="width:' + (100 * k / n) + '%;background:' + f.c + '" title="' + f.k + ': ' + k + '"></i>' : ''; }).join('') + '</div>';
+  function fmt(n) { return n == null || n === '' || isNaN(n) ? '-' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 0 }); }
+  function pc1(v) { return v == null || v === '' || isNaN(v) ? '-' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
+  function pc0(v) { return v == null || v === '' || isNaN(v) ? '-' : Math.round(v * 100) + '%'; }
+  function dtf(s) { if (!s) return '—'; var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dz(n) { return n ? fmt(n) : '-'; }
+  function hoje() { return ('0' + HOJE.getDate()).slice(-2) + '/' + ('0' + (HOJE.getMonth() + 1)).slice(-2) + '/' + HOJE.getFullYear(); }
+  function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+  function isAn(s) { return /análise/i.test(s); }
+  function cls(s) { return s === 'Aprovado' ? 'ap' : s === 'Em tratamento' ? 'tr' : isAn(s) ? 'an' : s === 'Em desenvolvimento' ? 'de' : ''; }
+  function kpi(k, v, d, c, txt) { return '<div class="kx" style="--c:' + c + '"><div class="k">' + k + '</div><div class="v display num' + (txt ? ' txt' : '') + '">' + v + '</div><div class="d">' + d + '</div></div>'; }
+  function conta(L) {
+    var o = { n: L.length, ap: 0, tr: 0, an: 0, de: 0 };
+    L.forEach(function (x) { var c = cls(x.st); if (c) o[c]++; });
+    o.ss = o.n - o.ap - o.tr - o.an - o.de; o.p = o.n ? o.ap / o.n : 0; return o;
+  }
+  function linhaSt(rot, c, extra) {
+    return '<td' + (extra || '') + '>' + rot + '</td>' + (c.reg !== undefined ? '<td class="cn">' + c.reg + '</td>' : '') + '<td class="cn">' + c.n + '</td><td class="cn">' + dz(c.ap) + '</td><td class="cn red">' + dz(c.tr) + '</td><td class="cn">' + dz(c.an) + '</td><td class="cn">' + dz(c.de) + '</td><td class="cn">' + dz(c.ss) + '</td>';
+  }
+  // ---------- gráficos simples (SVG/HTML) ----------
+  function donut(seg, tam) {
+    var t = seg.reduce(function (a, s) { return a + s.v; }, 0), R = 70, r = 44, cx = 90, cy = 90, a0 = -Math.PI / 2, out = '';
+    seg.forEach(function (s) {
+      if (!s.v) return; var a1 = a0 + 2 * Math.PI * s.v / t, big = a1 - a0 > Math.PI ? 1 : 0;
+      if (s.v === t) { out += '<circle cx="90" cy="90" r="57" fill="none" stroke="' + s.c + '" stroke-width="26"/>'; }
+      else out += '<path d="M' + (cx + R * Math.cos(a0)) + ' ' + (cy + R * Math.sin(a0)) + ' A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + (cx + R * Math.cos(a1)) + ' ' + (cy + R * Math.sin(a1)) +
+        ' L' + (cx + r * Math.cos(a1)) + ' ' + (cy + r * Math.sin(a1)) + ' A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + (cx + r * Math.cos(a0)) + ' ' + (cy + r * Math.sin(a0)) + 'Z" fill="' + s.c + '" stroke="#fff" stroke-width="1.5"/>';
+      var am = (a0 + a1) / 2, lx = cx + 57 * Math.cos(am), ly = cy + 57 * Math.sin(am);
+      if (s.v / t >= 0.04) out += '<text x="' + lx + '" y="' + (ly + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + (s.lab ? s.lab : Math.round(100 * s.v / t) + '%') + '</text>';
+      a0 = a1;
+    });
+    return '<svg viewBox="0 0 180 180" style="display:block;margin:0 auto;max-width:' + (tam || 220) + 'px">' + out + '</svg>' +
+      '<div class="lgx">' + seg.map(function (s) { return '<span><i style="background:' + s.c + '"></i>' + s.k + ' (' + s.v + ')</span>'; }).join('') + '</div>';
+  }
+  function hbars(rows, keys, pctMode) {   // rows: {lab, vals:{k:n}}
+    var max = pctMode ? 1 : Math.max.apply(null, rows.map(function (r) { return keys.reduce(function (a, k) { return a + (r.vals[k.k] || 0); }, 0); }).concat([1]));
+    return rows.map(function (r) {
+      var tot = keys.reduce(function (a, k) { return a + (r.vals[k.k] || 0); }, 0);
+      return '<div class="hb"><div class="lb" title="' + esc(r.lab) + '">' + esc(r.lab) + '</div><div class="r">' + keys.map(function (k) {
+        var v = r.vals[k.k] || 0; if (!v) return ''; var w = pctMode ? 100 * v / tot : 100 * v / max;
+        return '<i style="width:' + w + '%;background:' + k.c + '" title="' + k.n + ': ' + v + '">' + (w > 3 ? v : '') + '</i>';
+      }).join('') + '</div></div>';
+    }).join('') + '<div class="lgx">' + keys.map(function (k) { return '<span><i style="background:' + k.c + '"></i>' + k.n + '</span>'; }).join('') + '</div>';
+  }
+  function colunas(itens, meta, opt) {   // itens: {lab, v}; meta: número ou null
+    opt = opt || {}; var W = 640, H = 240, L = 36, B = 52, T = 18, n = itens.length || 1, max = opt.max || Math.max.apply(null, itens.map(function (i) { return i.v || 0; }).concat([meta || 0, 1])) * 1.12;
+    var bw = (W - L - 10) / n, y = function (v) { return T + (H - T - B) * (1 - v / max); }, out = '';
+    for (var g = 0; g <= 4; g++) { var gv = max * g / 4; out += '<line x1="' + L + '" x2="' + W + '" y1="' + y(gv) + '" y2="' + y(gv) + '" stroke="#e3e9f3"/><text x="' + (L - 6) + '" y="' + (y(gv) + 4) + '" text-anchor="end" font-size="10" fill="#7c8aa3">' + (opt.pct ? Math.round(gv * 100) + '%' : Math.round(gv)) + '</text>'; }
+    itens.forEach(function (it, i) {
+      var x = L + i * bw + bw * 0.18, w = bw * 0.64, v = it.v || 0;
+      out += '<rect x="' + x + '" y="' + y(v) + '" width="' + w + '" height="' + (y(0) - y(v)) + '" fill="' + (it.c || 'var(--x-ap)') + '" rx="2"/>' +
+        '<text x="' + (x + w / 2) + '" y="' + (y(v) - 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#16233a">' + (opt.pct ? pc0(v) : fmt(v)) + '</text>' +
+        '<text x="' + (x + w / 2) + '" y="' + (H - B + 14) + '" text-anchor="middle" font-size="9.5" fill="#45566f">' + esc(it.lab.length > 26 ? it.lab.slice(0, 25) + '…' : it.lab) + '</text>';
+    });
+    if (meta != null) out += '<line x1="' + L + '" x2="' + W + '" y1="' + y(meta) + '" y2="' + y(meta) + '" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 4"/>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;display:block">' + out + '</svg>' +
+      '<div class="lgx"><span><i style="background:var(--x-ap)"></i>' + (opt.serie || 'Valor') + '</span>' + (meta != null ? '<span><i style="background:#c0392b;height:3px"></i>' + (opt.metaTxt || 'Meta') + '</span>' : '') + '</div>';
   }
 
-  function render() {
-    var L = D.bks.filter(function (b) { return doPac(b, st.pac); });
-    var ap = L.filter(function (b) { return b.status === 'Aprovado'; }).length, P = L.filter(function (b) { return b.status !== 'Aprovado'; });
-    var pa = L.length ? ap / L.length : 0;
-    document.getElementById('gPct').textContent = L.length ? (Math.round(pa * 1000) / 10).toLocaleString('pt-BR') + '%' : '—';
-    document.getElementById('gVal').style.strokeDashoffset = String(540.35 * (1 - pa));
-    var pz = st.pac !== 't' ? prazoPac(st.pac) : null;
-    document.getElementById('kpis').innerHTML = [
-      ['Databooks', L.length, st.pac === 't' ? 'Pacotes 1 a 3, cada um uma vez' : 'Pacote ' + st.pac + (pz ? ' · prazo final ' + pz.txt : ''), 'var(--c-bk)'],
-      ['Aprovados', ap, pct(ap, L.length), 'var(--s-ap)'],
-      ['Pendentes de aprovação', P.length, pct(P.length, L.length) + ' · fases abaixo', 'var(--s-tr)']
-    ].map(function (k) { return '<div class="kpi" style="border-top-color:' + k[3] + '"><div class="k">' + k[0] + '</div><div class="v display num">' + fmt(k[1]) + '</div><div class="d">' + k[2] + '</div></div>'; }).join('');
-    document.getElementById('pacs').innerHTML = [1, 2, 3].map(function (p) {
-      var X = D.bks.filter(function (b) { return doPac(b, p); }), a = X.filter(function (b) { return b.status === 'Aprovado'; }).length, z = prazoPac(p);
-      return '<button type="button" class="pc' + (st.pac === String(p) ? ' on' : '') + '" data-v="' + p + '"><div class="t">Pacote ' + p + (z ? '<span>prazo ' + z.txt + '</span>' : '') + '</div>' +
-        '<div class="v display num">' + pct(a, X.length) + '</div><div class="d">' + a + ' de ' + X.length + ' aprovados · ' + (X.length - a) + ' pendentes</div>' + stack(X) + '</button>';
-    }).join('');
-    document.getElementById('heroSub').innerHTML = 'Planilha de <b>' + dtf(D.dataRef) + '</b>. Cada databook conta uma vez pelo Nº BK, como no Avanço para certificação; no cartão de cada pacote entram também os comuns a outros pacotes. Clique num pacote para filtrar.';
-
-    // fases dos pendentes
-    document.getElementById('fases').innerHTML = FASES.map(function (f, i) {
-      var k = P.filter(function (b) { return faseDe(b) === i; }).length;
-      return '<button type="button" class="fs' + (st.fase === f.k ? ' on' : '') + '" style="--c:' + f.c + '" data-f="' + esc(f.k) + '"><div class="t">' + f.k + '</div><div class="n display num">' + fmt(k) + '</div><div class="d">' + f.d + '</div></button>';
-    }).join('');
-
-    // lista
-    var M = D.metaDias, Lf = P.filter(function (b) { return !st.fase || b.status === st.fase; });
-    Lf.sort(function (a, b) { return faseDe(a) - faseDe(b) || (b.dias == null ? -1 : b.dias) - (a.dias == null ? -1 : a.dias) || a.empresa.localeCompare(b.empresa); });
-    var atras = 0;
-    document.getElementById('tPend').innerHTML = '<tr><th>Empresa</th><th>Escopo</th><th>Pacotes</th><th>Fase</th><th class="n">Dias na fase</th><th>Tendência de aprovação</th><th class="n">Nota da análise</th></tr>' +
-      (Lf.map(function (b) {
-        var cri = b.dias != null && b.dias > M && b.status !== 'Em desenvolvimento', z = prazoBk(b), t = /^\d{4}-\d{2}-\d{2}$/.test(b.tendencia || '') ? b.tendencia : null;
-        var depois = z && t && t > z.iso; if (depois) atras++;
-        var c = D.caps[b.id], ab = abertos[b.id];
-        return '<tr class="clk" data-id="' + esc(b.id) + '"><td class="e">' + esc(b.empresa) + '</td><td style="min-width:220px">' + esc(b.escopo) + '</td><td>' + pacs(b) + '</td><td>' + pill(b) + '</td>' +
-          '<td class="n">' + (b.status === 'Em desenvolvimento' ? '<span style="color:var(--ink-soft)">—</span>' : '<b>' + fmt(b.dias) + '</b>' + (cri ? '<span class="tag cr">+' + M + 'd</span>' : '')) + '</td>' +
-          '<td>' + (t ? dtf(t) : '<span style="color:var(--ink-soft)">' + (b.tendencia ? esc(b.tendencia) + ' (inválida)' : 'sem data') + '</span>') + (depois ? '<span class="tag cr">após o prazo ' + z.txt + '</span>' : '') + '</td>' +
-          '<td class="n">' + (c && c.final != null ? p100(c.final) : '—') + '</td></tr>' +
-          (ab ? '<tr class="obs"><td colspan="7"><b>' + (c ? 'Observações da análise (REV ' + esc(c.rev) + (c.envio ? ', enviada em ' + dtf(c.envio) : '') + ')' + (c.criticos ? ' · capítulo(s) crítico(s): ' + esc(c.criticos) : '') : 'Comentários da planilha') + '</b>' +
-            esc((c && c.obs) || b.comentario || b.obs || 'Sem observações na planilha.') + '</td></tr>' : '');
-      }).join('') || '<tr><td class="vazio" colspan="7">Nenhum databook pendente no filtro.</td></tr>');
-    document.getElementById('lsNota').innerHTML = fmt(Lf.length) + ' databook(s)' + (st.fase ? ' em <b>' + esc(st.fase) + '</b> (clique na fase de novo para ver todos)' : '') + '. Dias na fase = dias corridos desde o recebimento na planilha (meta ' + M + ' dias; <span class="tag cr" style="margin:0">+' + M + 'd</span> = acima da meta). ' +
-      '<span class="tag cr" style="margin:0">após o prazo</span> = tendência de aprovação depois do prazo final do pacote (' + atras + ' na lista). Clique numa linha para ver as observações da análise.';
-    renderMapa();
+  // ---------- AUX (mesma lógica da aba AUX da planilha) ----------
+  function montarAux() {
+    var vistos = {}, aprov = {}, empOrd = [], empVisto = {};
+    P.linhas.forEach(function (x) {
+      x.dias = x.rec ? Math.round((HOJE - new Date(x.rec + 'T00:00:00')) / 864e5) : null;
+      x.qual = !!x.emp && (x.st === 'Em tratamento' || isAn(x.st));
+      x.chave = x.qual ? (x.bk || x.reg + '|' + x.lin) + '|' + x.st : '';
+      x.prim = x.chave && !vistos[x.chave] ? 1 : 0; if (x.chave) vistos[x.chave] = true;
+      x.crit = x.prim && x.dias != null && x.dias > META ? 1 : 0;
+      x.aprov = 0;
+      if (x.st === 'Aprovado' && x.dap != null && x.dap >= 0) { if (!x.bk) x.aprov = 1; else if (!aprov[x.bk]) { x.aprov = 1; aprov[x.bk] = true; } }
+      if (x.emp && !empVisto[x.emp]) { empVisto[x.emp] = true; empOrd.push(x.emp); }
+    });
+    var com = {};
+    P.linhas.forEach(function (x) { if (x.chave && x.com) { (com[x.chave] = com[x.chave] || []); if (com[x.chave].indexOf(x.com) < 0) com[x.chave].push(x.com); } });
+    P.linhas.forEach(function (x) { x.coms = x.prim ? (com[x.chave] || []).join(' | ') : ''; });
+    P.empOrd = empOrd;
+  }
+  function pendDe(emp) { return P.linhas.filter(function (x) { return x.prim && (!emp || x.emp === emp); }); }
+  function resumoEmp(emp) {
+    var L = pendDe(emp), d = L.filter(function (x) { return x.dias != null; }).map(function (x) { return x.dias; });
+    var A = P.linhas.filter(function (x) { return x.aprov && (!emp || x.emp === emp); });
+    return { pend: L.length, tr: L.filter(function (x) { return x.st === 'Em tratamento'; }).length, an: L.filter(function (x) { return /^Em análise/.test(x.st); }).length,
+      crit: L.filter(function (x) { return x.crit; }).length, media: avg(d), max: d.length ? Math.max.apply(null, d) : null,
+      aprov: A.length, tAprov: avg(A.map(function (x) { return x.dap; })) };
+  }
+  function ranking() {
+    return P.empOrd.map(function (e, i) { var r = resumoEmp(e); r.emp = e; r.score = r.crit * 1000 + r.pend + (200 - (i + 2)) / 1e4; return r; })
+      .filter(function (r) { return r.pend > 0; }).sort(function (a, b) { return b.score - a.score; });
   }
 
-  // mapa de calor: nota de cada capítulo ÷ peso do capítulo (100% = capítulo completo)
-  function faixa(v) { return v == null ? 'na' : v >= 0.995 ? 'ok' : v >= 0.7 ? 'pa' : 'cr'; }
-  function cel(v, extra, tit) { return '<td class="q ' + faixa(v) + (extra || '') + '"' + (tit ? ' title="' + esc(tit) + '"' : '') + '>' + (v == null ? 'sem nota' : Math.round(v * 100) + '%') + '</td>'; }
-  function renderMapa() {
-    var L = D.bks.filter(function (b) { return doPac(b, st.pac) && D.caps[b.id] && D.caps[b.id].final != null; });
-    L.sort(function (a, b) { return D.caps[a.id].final - D.caps[b.id].final || a.empresa.localeCompare(b.empresa); });
-    var nomes = D.capitulos.map(function (c) { var p = c.split(' — '); return { n: p[0], d: p[1] || '' }; });
-    document.getElementById('mcLeg').innerHTML = '<span><i class="q ok"></i><b>Verde</b>: capítulo completo (100%)</span><span><i class="q pa"></i><b>Amarelo</b>: faltam ajustes (70% a 99%)</span><span><i class="q cr"></i><b>Vermelho</b>: muita coisa faltando (abaixo de 70%)</span><span><i class="q na"></i><b>Cinza</b>: capítulo sem nota</span>';
-    document.getElementById('mcRes').innerHTML = nomes.map(function (c, i) {
-      var cr = L.filter(function (b) { return faixa(D.caps[b.id].ader[i]) === 'cr'; }).length, pa = L.filter(function (b) { return faixa(D.caps[b.id].ader[i]) === 'pa'; }).length;
-      return '<div><b>' + c.n + ' · ' + esc(c.d) + '</b>' + (cr ? '<span style="color:var(--bad);font-weight:700">' + cr + ' vermelho' + (cr > 1 ? 's' : '') + '</span>' : '0 vermelhos') + ' · ' + pa + ' amarelo' + (pa === 1 ? '' : 's') + '</div>';
-    }).join('');
-    document.getElementById('mcNota').innerHTML = 'Cada linha é um databook que já passou por análise; cada coluna é um capítulo do databook. A porcentagem mostra quanto do capítulo foi aceito na análise (nota ÷ peso). ' +
-      'Para ser aprovado, o databook precisa chegar a <b>100%</b> na nota final. Os piores aparecem primeiro. Clique numa linha para ver o que a análise pediu para ajustar. ' + L.length + ' databook(s) com nota' + (st.pac === 't' ? '' : ' no Pacote ' + st.pac) + '.';
-    document.getElementById('tMapa').innerHTML = '<tr><th>Databook</th>' + nomes.map(function (c) { return '<th class="cp">' + c.n + '<span>' + esc(c.d) + '</span></th>'; }).join('') + '<th class="cp">Nota final<span>do databook</span></th></tr>' +
-      (L.map(function (b) {
-        var c = D.caps[b.id], ab = abertos['m' + b.id];
-        return '<tr class="clk" data-id="' + esc(b.id) + '"><td class="e">' + esc(b.empresa) + '<span class="esc">' + esc(b.escopo) + ' · ' + pacs(b) + ' · ' + esc(b.status) + '</span></td>' +
-          c.ader.map(function (v, i) { return cel(v, '', nomes[i].n + ': nota ' + p100(c.notas[i]) + ' de ' + p100(c.pesos[i]) + ' possíveis'); }).join('') + cel(c.final, ' fin') + '</tr>' +
-          (ab ? '<tr class="obs"><td colspan="7"><b>O que a análise pediu (REV ' + esc(c.rev) + (c.envio ? ', enviada em ' + dtf(c.envio) : '') + ')</b>' + esc(c.obs || 'Sem observações na planilha.') + '</td></tr>' : '');
-      }).join('') || '<tr><td class="vazio" colspan="7">Nenhum databook com nota no filtro.</td></tr>');
+  // ---------- DASHBOARD ----------
+  function painelGerencial() {
+    var R1 = conta(P.linhas.filter(function (x) { return x.reg === 'REG.01' && x.emp; })), R2 = conta(P.linhas.filter(function (x) { return x.reg === 'REG.02' && x.emp; }));
+    var T = { n: R1.n + R2.n, ap: R1.ap + R2.ap, tr: R1.tr + R2.tr, an: R1.an + R2.an, de: R1.de + R2.de, ss: R1.ss + R2.ss }; T.p = T.n ? T.ap / T.n : 0;
+    $('pgSub').textContent = 'Fonte: abas REG.01 e REG.02 da planilha ' + D.arquivo + ' · atualizado em ' + hoje() + '.';
+    $('k1').innerHTML = kpi('Total de BKs', fmt(T.n), 'REG.01 + REG.02', 'var(--x-ap)') + kpi('Aprovados', fmt(T.ap), 'Status = Aprovado', 'var(--x-ap)') +
+      kpi('Em tratamento', fmt(T.tr), 'Devolvidos à contratada', 'var(--x-tr)') + kpi('Em análise', fmt(T.an), 'OIA / Vale', 'var(--x-an)') +
+      kpi('Em desenvolvimento', fmt(T.de), 'Não submetidos', 'var(--x-de)') + kpi('% aprovação', pc1(T.p), 'Aprovados / Total', 'var(--x-ap)');
+    var cab = '<thead><tr><th>Registro</th><th>Aba</th><th>BKs</th><th>Aprovado</th><th>Em tratamento</th><th>Em análise (OIA / Vale)</th><th>Em desenvolvimento</th><th>Sem status</th><th>% Aprovado</th></tr></thead>';
+    var lin = function (rot, aba, c, tot) { return '<tr' + (tot ? ' class="tot"' : '') + '><td' + (tot ? '' : ' class="e"') + '>' + rot + '</td><td class="cn">' + aba + '</td><td class="cn">' + c.n + '</td><td class="cn">' + dz(c.ap) + '</td><td class="cn red">' + dz(c.tr) + '</td><td class="cn">' + dz(c.an) + '</td><td class="cn">' + dz(c.de) + '</td><td class="cn">' + dz(c.ss) + '</td><td class="cn">' + pc1(c.p) + '</td></tr>'; };
+    $('tReg').innerHTML = cab + '<tbody>' + lin('REG.01 — Pacotes 01 a 03', 'REG.01', R1) + lin('REG.02 — Pacotes 04 a 08', 'REG.02', R2) + lin('Total geral', '', T, true) + '</tbody>';
+    $('gDon').innerHTML = donut([{ k: 'Aprovado', v: T.ap, c: COR.ap }, { k: 'Em tratamento', v: T.tr, c: COR.tr }, { k: 'Em análise (OIA / Vale)', v: T.an, c: COR.an }, { k: 'Em desenvolvimento', v: T.de, c: COR.de }]);
+    var ks = [{ k: 'ap', n: 'Aprovado', c: COR.ap }, { k: 'tr', n: 'Em tratamento', c: COR.tr }, { k: 'an', n: 'Em análise (OIA / Vale)', c: COR.an }, { k: 'de', n: 'Em desenvolvimento', c: COR.de }];
+    $('gReg').innerHTML = '<div style="padding:30px 0 10px">' + hbars([{ lab: 'REG.01', vals: R1 }, { lab: 'REG.02', vals: R2 }], ks, true) + '</div>';
+    // por empresa (empresa + registro), como a tabela da planilha
+    var G = {}, ordem = [];
+    P.linhas.forEach(function (x) { if (!x.emp) return; var k = x.reg + '|' + x.emp; if (!G[k]) { G[k] = []; ordem.push(k); } G[k].push(x); });
+    var rows = ordem.map(function (k) { var c = conta(G[k]); c.reg = k.split('|')[0]; c.emp = k.slice(7); return c; })
+      .sort(function (a, b) { return a.reg < b.reg ? -1 : a.reg > b.reg ? 1 : b.n - a.n || b.p - a.p || (a.emp < b.emp ? -1 : 1); });
+    $('tEmp').innerHTML = '<thead><tr><th>Empresa</th><th>Registro</th><th>BKs</th><th>Aprovado</th><th>Em tratamento</th><th>Em análise (OIA / Vale)</th><th>Em desenvolvimento</th><th>Sem status</th><th>% Aprovado</th></tr></thead><tbody>' +
+      rows.map(function (c) { return '<tr><td class="e">' + esc(c.emp) + '</td><td class="cn">' + c.reg + '</td><td class="cn">' + c.n + '</td><td class="cn">' + dz(c.ap) + '</td><td class="cn red">' + dz(c.tr) + '</td><td class="cn">' + dz(c.an) + '</td><td class="cn">' + dz(c.de) + '</td><td class="cn">' + dz(c.ss) + '</td><td><div class="pbar"><i style="width:' + (c.p * 100) + '%"></i><span>' + pc1(c.p) + '</span></div></td></tr>'; }).join('') +
+      lin('Total geral', '', T, true).replace('<td class="cn"></td>', '<td></td>') + '</tbody>';
+    var soma = rows.reduce(function (a, c) { return a + c.n; }, 0);
+    $('empConf').textContent = soma === T.n ? 'Conferência OK: total por empresa = total geral (' + T.n + ' BKs).' : 'ATENÇÃO: total por empresa (' + soma + ') diferente do total geral (' + T.n + ').';
   }
-  document.getElementById('tMapa').addEventListener('click', function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; var k = 'm' + tr.getAttribute('data-id'); abertos[k] = !abertos[k]; renderMapa(); });
 
-  document.getElementById('fPac').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setPac(b.getAttribute('data-v')); });
-  document.getElementById('pacs').addEventListener('click', function (e) { var b = e.target.closest('.pc'); if (b) setPac(st.pac === b.getAttribute('data-v') ? 't' : b.getAttribute('data-v')); });
-  function setPac(v) { st.pac = v; [].forEach.call(document.querySelectorAll('#fPac button'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === v); }); render(); }
-  document.getElementById('fases').addEventListener('click', function (e) { var b = e.target.closest('.fs'); if (!b) return; var f = b.getAttribute('data-f'); st.fase = st.fase === f ? '' : f; render(); });
-  document.getElementById('tPend').addEventListener('click', function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; var id = tr.getAttribute('data-id'); abertos[id] = !abertos[id]; render(); });
+  // ---------- DASH_PRAZOS ----------
+  function prazos() {
+    var G = resumoEmp(''), R = ranking(), pctC = G.pend ? G.crit / G.pend : 0;
+    var nAprov = P.linhas.filter(function (x) { return x.aprov; }).length;
+    $('pzSub').textContent = 'Pendências = BKs em tratamento / em análise (um por Nº BK). Dias = hoje − data de recebimento. Meta: crítico acima de ' + META + ' dias. Data: ' + hoje() + '.';
+    $('k2').innerHTML = kpi('BKs pendentes', fmt(G.pend), 'Em tratamento / em análise', 'var(--x-ap)') + kpi('Críticos (acima da meta)', fmt(G.crit), 'Pendentes há mais de ' + META + ' dias', 'var(--x-tr)') +
+      kpi('% crítico', pc0(pctC), 'Críticos ÷ pendentes', 'var(--x-tr)') + kpi('Média dias pendentes', fmt(G.media) + ' dias', 'Meta: até ' + META + ' dias', 'var(--x-an)', true) +
+      kpi('Tempo médio aprovação', fmt(G.tAprov) + ' d', 'Base ' + nAprov + ' BKs aprovados', 'var(--x-ap)', true) +
+      kpi('Empresa mais crítica', R.length ? esc(R[0].emp) : '-', R.length ? R[0].crit + ' BK(s) acima da meta' : '', 'var(--x-tr)', true);
+    $('tRank').innerHTML = '<thead><tr><th>Empresa</th><th>BKs pendentes</th><th>Em tratamento</th><th>Em análise (OIA/Vale)</th><th>Críticos (&gt; meta)</th><th>% crítico</th><th>Média dias</th><th>Máx. dias</th><th>Situação</th></tr></thead><tbody>' +
+      R.map(function (r) { return '<tr><td class="e">' + esc(r.emp) + '</td><td class="cn">' + r.pend + '</td><td class="cn">' + dz(r.tr) + '</td><td class="cn">' + dz(r.an) + '</td><td class="cn">' + (r.crit ? '<span class="crb">' + r.crit + '</span>' : '-') + '</td><td class="cn">' + pc0(r.pend ? r.crit / r.pend : 0) +
+        '</td><td class="cn' + (r.media > META ? ' red' : '') + '">' + fmt(r.media) + '</td><td class="cn' + (r.max > META ? ' red' : '') + '">' + fmt(r.max) + '</td><td class="cn"><span class="sit ' + (r.crit ? 'cr">Crítico' : 'ok">No prazo') + '</span></td></tr>'; }).join('') + '</tbody>';
+    $('gTop').innerHTML = hbars(R.slice(0, 10).map(function (r) { return { lab: r.emp, vals: { c: r.crit, o: r.pend - r.crit } }; }), [{ k: 'c', n: 'Crítico (acima da meta)', c: COR.tr }, { k: 'o', n: 'Até a meta', c: COR.ap }]);
+    $('gPzDon').innerHTML = donut([{ k: 'Até a meta', v: G.pend - G.crit, c: COR.ap }, { k: 'Crítico', v: G.crit, c: COR.tr }], 240);
+    var sel = $('selEmp'), atual = sel.value || (R.length ? R[0].emp : '');
+    sel.innerHTML = P.empOrd.map(function (e) { return '<option' + (e === atual ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('');
+    porEmpresa(G);
+  }
+  function porEmpresa(G) {
+    G = G || resumoEmp('');
+    var e = $('selEmp').value, r = resumoEmp(e), L = pendDe(e).slice().sort(function (a, b) { return (b.dias || 0) - (a.dias || 0) || b.lin - a.lin; });
+    $('k3').innerHTML = kpi('BKs pendentes', fmt(r.pend), 'Tratamento: ' + r.tr + ' • Análise: ' + r.an, 'var(--x-ap)') + kpi('Críticos (acima da meta)', fmt(r.crit), 'Acima de ' + META + ' dias', 'var(--x-tr)') +
+      kpi('Média dias pendentes', fmt(r.media || 0) + ' dias', 'Geral: ' + fmt(G.media) + ' dias', 'var(--x-an)', true) + kpi('Maior tempo pendente', fmt(r.max || 0) + ' dias', 'BK mais antigo da empresa', 'var(--x-tr)', true) +
+      kpi('Aprovados', fmt(r.aprov), 'BKs com data de aprovação', 'var(--x-ap)') + kpi('Tempo médio aprovação', fmt(r.tAprov || 0) + ' dias', 'Geral: ' + fmt(G.tAprov) + ' dias', 'var(--x-ap)', true);
+    $('gDias').innerHTML = L.length ? colunas(L.slice(0, 15).map(function (x) { return { lab: x.esc + ' | ' + x.pac, v: x.dias || 0, c: x.crit ? 'var(--x-tr)' : 'var(--x-ap)' }; }), META, { serie: 'Dias corridos', metaTxt: 'Meta (crítico acima)' }) : '<p class="vazio">Sem BKs pendentes.</p>';
+    $('gCmpT').textContent = esc(e) + ' x geral (dias)';
+    $('gCmp').innerHTML = '<div style="padding:24px 0">' + hbars([{ lab: 'Média dias pendentes', vals: { e: Math.round(r.media || 0) } }, { lab: 'Geral', vals: { g: Math.round(G.media || 0) } },
+      { lab: 'Tempo médio aprovação', vals: { e: Math.round(r.tAprov || 0) } }, { lab: 'Geral ', vals: { g: Math.round(G.tAprov || 0) } }], [{ k: 'e', n: e, c: COR.an }, { k: 'g', n: 'Geral', c: COR.de }]) + '</div>';
+    $('peListaT').textContent = 'BKs pendentes — ' + e + ' (maior tempo primeiro)';
+    $('tPe').innerHTML = '<thead><tr><th>Escopo</th><th>Nº BK</th><th>Pacote(s)</th><th>Fase</th><th>Data recebimento</th><th>Dias corridos</th><th>Meta (dias)</th><th>Situação</th><th>Comentários gerais</th></tr></thead><tbody>' +
+      (L.length ? L.map(function (x) { return '<tr><td class="e">' + esc(x.esc) + '</td><td class="c">' + esc(x.bk || '—') + '</td><td class="cn">' + esc(x.pac) + '</td><td><span class="fase ' + cls(x.st) + '">' + esc(x.st) + '</span></td><td class="cn">' + dtf(x.rec) +
+        '</td><td class="cn' + (x.crit ? ' dcr' : '') + '">' + fmt(x.dias) + '</td><td class="cn">' + META + '</td><td class="cn"><span class="sit ' + (x.crit ? 'cr">Crítico' : 'ok">No prazo') + '</span></td><td><div class="obsx" title="' + esc(x.coms) + '">' + esc(x.coms) + '</div></td></tr>'; }).join('')
+        : '<tr><td colspan="9" class="vazio">Nenhum BK pendente desta empresa.</td></tr>') + '</tbody>';
+  }
 
-  fetch('./dados.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-    D = d;
-    document.getElementById('foot').innerHTML = 'Fonte: ' + esc(D.arquivo) + ' (planilha STATUS - BK, aba REG.01), data ' + dtf(D.dataRef) + '. ' + esc(D.criterio) + ' ' + D.linhasReg01 + ' linhas da REG.01 → ' + D.bks.length + ' databooks.';
-    render();
-  }).catch(function (e) { document.getElementById('heroSub').textContent = 'Não foi possível carregar os dados (' + e.message + ').'; });
-  window.BK = { render: render, dados: function () { return D; } };
+  // ---------- DASH_CAPITULOS ----------
+  function prepStatus() {
+    P.status.forEach(function (s, i) {
+      s.ader = s.notas.map(function (n, k) { return n == null || !s.pesos[k] ? null : n / s.pesos[k]; });
+      var sp = s.pesos.filter(function (x) { return x != null; }), sn = s.notas.filter(function (x) { return x != null; });
+      var SP = sp.reduce(function (a, b) { return a + b; }, 0), SN = sn.reduce(function (a, b) { return a + b; }, 0);
+      s.final = !sn.length || !SP ? null : SN / SP; s.ord = i;
+      var av = s.ader.filter(function (x) { return x != null; }), mn = av.length ? Math.min.apply(null, av) : null;
+      s.criticos = mn == null ? '' : mn >= 1 ? 'Nenhum' : CAPS.filter(function (c, k) { return s.ader[k] != null && Math.abs(s.ader[k] - mn) < 0.0005; }).join(', ');
+    });
+    var emp = [];
+    P.status.forEach(function (s) { if (s.emp && emp.indexOf(s.emp) < 0) emp.push(s.emp); });
+    $('selCap').innerHTML = '<option value="">(Todas)</option>' + emp.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('');
+  }
+  function q(v) { if (v == null) return '<td class="q na">sem nota</td>'; return '<td class="q ' + (v >= 0.99995 ? 'ok' : v >= 0.7 ? 'pa' : 'cr') + '">' + pc1(v) + '</td>'; }
+  function capitulos() {
+    var e = $('selCap').value, S = P.status.filter(function (s) { return s.emp && (!e || s.emp === e); });
+    var F = S.filter(function (s) { return s.final != null; }), fin = F.map(function (s) { return s.final; });
+    var at = F.filter(function (s) { return s.final >= MNOTA; }).length, ab = F.filter(function (s) { return s.final < MNOTA; }).length, sn = S.filter(function (s) { return s.final == null; }).length;
+    var porCap = CAPS.map(function (c, k) {
+      var A = S.filter(function (s) { return s.ader[k] != null && s.ader[k] >= 0; });
+      var sP = A.reduce(function (a, s) { return a + s.pesos[k]; }, 0), sN = A.reduce(function (a, s) { return a + s.notas[k]; }, 0);
+      var ad = A.map(function (s) { return s.ader[k]; });
+      return { peso: avg(A.map(function (s) { return s.pesos[k]; })), nota: avg(A.map(function (s) { return s.notas[k]; })), ader: A.length && sP ? sN / sP : null, n: A.length,
+        abx: S.filter(function (s) { return s.ader[k] != null && s.ader[k] < MNOTA; }).length, max: A.length ? Math.max.apply(null, ad) : null, min: A.length ? Math.min.apply(null, ad) : null };
+    });
+    var cv = porCap.map(function (c) { return c.ader; }), mnC = Math.min.apply(null, cv.filter(function (x) { return x != null; })), iC = cv.indexOf(mnC);
+    var pior = fin.length ? Math.min.apply(null, fin) : null, ps = pior == null ? null : F.filter(function (s) { return s.final === pior; })[0];
+    var abaixo = F.filter(function (s) { return s.final < MNOTA; }).map(function (s) { return s.final; }), gap = abaixo.length ? MNOTA - avg(abaixo) : null;
+    $('cpSub').textContent = 'Fonte: aba STATUS (BKs em tratamento / em análise). Meta (nota final ≥): ' + pc0(MNOTA) + '.';
+    $('k4').innerHTML = kpi('Databooks com nota', fmt(F.length), 'Em tratamento/análise com nota lançada', 'var(--x-ap)') + kpi('Nota final média', pc1(avg(fin)), 'Média das notas finais', 'var(--x-ap)') +
+      kpi('Atendem a meta', fmt(at), 'Nota final ≥ meta', 'var(--x-ap)') + kpi('Abaixo da meta', fmt(ab), 'Nota final < meta', 'var(--x-tr)') +
+      kpi('Sem nota', fmt(sn), 'Lançar na aba STATUS', 'var(--x-de)') + kpi('Capítulo mais crítico', iC >= 0 ? CAPS[iC] : '-', iC >= 0 ? 'Aderência ' + Math.round(mnC * 100) + '%' : '', 'var(--x-an)', true) +
+      kpi('Pior nota final', pc1(pior), ps ? esc(ps.emp + ' — ' + ps.esc) : '', 'var(--x-tr)') + kpi('Gap médio até a meta', pc1(gap), 'Quanto falta, em média, aos BKs abaixo da meta', 'var(--x-tr)');
+    var sit = function (v) { return v == null ? '-' : v >= MNOTA ? '<span class="sit ok">Atende</span>' : '<span class="sit cr">Abaixo da meta</span>'; };
+    $('tCap').innerHTML = '<thead><tr><th>Capítulo</th><th>Peso médio</th><th>Nota média</th><th>Aderência (nota ÷ peso)</th><th>Databooks avaliados</th><th>Abaixo da meta</th><th>Melhor aderência</th><th>Pior aderência</th><th>Meta</th><th>Situação</th></tr></thead><tbody>' +
+      porCap.map(function (c, k) { return '<tr><td class="e">' + CAPN[k] + '</td><td class="cn">' + pc1(c.peso) + '</td><td class="cn">' + pc1(c.nota) + '</td>' + q(c.ader).replace('<td class="q', '<td class="cn q') + '<td class="cn">' + c.n + '</td><td class="cn red">' + c.abx + '</td><td class="cn">' + pc1(c.max) + '</td><td class="cn">' + pc1(c.min) + '</td><td class="cn">' + pc1(MNOTA) + '</td><td class="cn">' + sit(c.ader) + '</td></tr>'; }).join('') +
+      '<tr class="tot"><td>Nota final consolidada</td><td></td><td></td><td class="cn">' + pc1(avg(fin)) + '</td><td class="cn">' + F.length + '</td><td class="cn">' + ab + '</td><td class="cn">' + pc1(fin.length ? Math.max.apply(null, fin) : null) + '</td><td class="cn">' + pc1(pior) + '</td><td class="cn">' + pc1(MNOTA) + '</td><td class="cn">' + sit(avg(fin)) + '</td></tr></tbody>';
+    $('gCapDon').innerHTML = donut([{ k: 'Atende a meta', v: at, c: COR.ap }, { k: 'Abaixo da meta', v: ab, c: COR.tr }, { k: 'Sem nota', v: sn, c: COR.de }], 200);
+    $('gAder').innerHTML = colunas(porCap.map(function (c, k) { return { lab: CAPS[k], v: c.ader || 0 }; }), MNOTA, { pct: true, max: 1.1, serie: 'Aderência', metaTxt: 'Meta' });
+    $('gAbx').innerHTML = '<div style="padding:14px 0">' + hbars(porCap.map(function (c, k) { return { lab: CAPS[k], vals: { a: c.abx } }; }), [{ k: 'a', n: 'BKs abaixo da meta', c: COR.tr }]) + '</div>';
+    // mapa de calor: menor nota final primeiro
+    var M = F.slice().sort(function (a, b) { return a.final - b.final || a.ord - b.ord; });
+    $('mcNota').textContent = 'Mostrando: ' + (e || 'todas as empresas') + ' • ' + M.length + ' databook(s) com nota. Cada célula = aderência do capítulo (nota ÷ peso). Clique numa linha para ler a OBS completa (o que precisa ajustar).';
+    $('mcLeg').innerHTML = '<span><i class="q ok"></i>100%</span><span><i class="q pa"></i>70% a 99%</span><span><i class="q cr"></i>abaixo de 70%</span><span><i class="q na"></i>sem nota</span>';
+    $('tMapa').innerHTML = '<thead><tr><th class="l">Empresa / escopo</th><th class="l">Pacote(s)</th><th>REV</th>' + CAPN.map(function (c) { var p = c.split(' — '); return '<th class="cp">' + p[0] + '<span>' + p[1] + '</span></th>'; }).join('') +
+      '<th class="cp">Nota final</th><th class="l">Capítulo(s) crítico(s)</th><th class="l">Status BK</th><th class="l">OBS — o que precisa ajustar</th></tr></thead><tbody>' +
+      M.map(function (s) {
+        var id = 's' + s.ord;
+        return '<tr class="clk" data-id="' + id + '"><td class="e">' + esc(s.emp) + '<span class="esc">' + esc(s.esc) + '</span></td><td style="font-size:12px">' + esc(s.pac) + '</td><td class="cn">' + esc(s.rev) + '</td>' + s.ader.map(q).join('') + q(s.final).replace('class="q', 'class="q fin') +
+          '<td style="font-size:12px;color:var(--x-tr);font-weight:700">' + esc(s.criticos) + '</td><td><span class="fase ' + cls(s.st) + '">' + esc(s.st) + '</span></td><td><div class="obsx">' + esc(s.obs.replace(/\s+/g, ' ')) + '</div></td></tr>' +
+          (abertos[id] ? '<tr class="obs"><td colspan="13"><b>OBS completa — ' + esc(s.emp + ' · ' + s.esc) + '</b>' + esc(s.obs || 'Sem observações.') + '</td></tr>' : '');
+      }).join('') + '</tbody>';
+  }
+
+  function criterios() {
+    $('crit').innerHTML = [
+      'Mesmas contas das abas DASHBOARD, DASH_PRAZOS e DASH_CAPITULOS da planilha: a contagem é por linha das abas REG.01 e REG.02 (um databook que aparece em vários pacotes conta uma vez em cada linha). O Avanço para certificação conta cada Nº BK uma vez, por isso os totais são diferentes.',
+      'Aprovado = coluna "Status BK" igual a "Aprovado". Em tratamento = devolvido à contratada para correção. Em análise (OIA / Vale) = status com "análise". Em desenvolvimento = ainda não submetido. Sem status = linha com empresa e "Status BK" vazio.',
+      'Prazos: pendência = BK em tratamento ou em análise, uma por Nº BK e status. Dias corridos = hoje − data de recebimento; crítico = acima de ' + META + ' dias. Tempo médio de aprovação = data de aprovação − cadastro no SDX, um por Nº BK.',
+      'Capítulos: aderência = nota ÷ peso de cada capítulo; nota final = soma das notas ÷ soma dos pesos; meta = nota final ≥ ' + pc0(MNOTA) + '. Ranking de empresas: mais críticos primeiro, depois mais pendências.'
+    ].map(function (t) { return '<li>' + t + '</li>'; }).join('');
+    $('foot').textContent = 'Planilha ' + D.arquivo + ' (referência ' + dtf(D.dataRef) + '). Dias calculados com a data de hoje (' + hoje() + '), como na planilha.';
+  }
+
+  function tudo() { montarAux(); painelGerencial(); prazos(); prepStatus(); capitulos(); criterios(); }
+  $('selEmp').addEventListener('change', function () { porEmpresa(); });
+  $('selCap').addEventListener('change', function () { abertos = {}; capitulos(); });
+  $('tMapa').addEventListener('click', function (ev) { var tr = ev.target.closest('tr.clk'); if (!tr) return; abertos[tr.dataset.id] = !abertos[tr.dataset.id]; capitulos(); });
+  fetch('dados.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+    D = j; P = j.planilha; META = j.metaDias || 30; MNOTA = j.metaNota || 1;
+    if (!P) { $('pgSub').textContent = 'Dados da planilha não encontrados.'; return; }
+    tudo();
+  }).catch(function (e) { $('pgSub').textContent = 'Não consegui carregar os dados: ' + e.message; });
+})();
+</script>
+<script src="../ppt-export.js"></script>
+<script>
+(function () {
+  var t = function (sel) { var e = document.querySelector(sel); return e ? e.textContent.trim().replace(/\s+/g, ' ') : ''; };
+  document.getElementById('btnPpt').addEventListener('click', function () {
+    exportarPpt({
+      arquivo: 'Databooks_FICO', painel: 'Databooks',
+      contexto: function () { return 'REG.01 + REG.02 · ' + t('#foot').split('.')[0]; },
+      quadros: [
+        { el: '#pgKpis', titulo: 'Controle de databooks (BK) — painel gerencial' },
+        { el: '#pgReg', titulo: 'Status por registro' },
+        { el: '#pgGraf', titulo: 'Visão gráfica' },
+        { el: '#pgEmp', titulo: 'Status por empresa' },
+        { el: '#pzKpis', titulo: 'Prazos dos databooks — ponto crítico por empresa' },
+        { el: '#pzRank', titulo: 'Ranking de empresas pelo ponto crítico' },
+        { el: '#pzGraf', titulo: 'Prazos — gráficos' },
+        { el: '#peKpis', titulo: function () { return 'Visão por empresa — ' + document.getElementById('selEmp').value; } },
+        { el: '#peGraf', titulo: function () { return 'Gráficos — ' + document.getElementById('selEmp').value; } },
+        { el: '#peLista', titulo: function () { return 'BKs pendentes — ' + document.getElementById('selEmp').value; } },
+        { el: '#cpKpis', titulo: function () { return 'Análise por capítulo — ' + (document.getElementById('selCap').value || 'todas as empresas'); } },
+        { el: '#cpTab', titulo: 'Aderência por capítulo' },
+        { el: '#cpGraf', titulo: 'Capítulos — visão gráfica' },
+        { el: '#cpMapa', titulo: 'Mapa de calor — o que precisa ajustar' }
+      ]
+    }, this);
+  });
 })();
 </script>
 </body>

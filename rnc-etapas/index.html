@@ -178,6 +178,9 @@
   .wrap{max-width:1100px;}
   .band-inner,.back{max-width:1100px;}
   .ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 16px;}
+  .bppt{margin-left:auto;font:inherit;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;}
+  .bppt:hover{background:var(--navy-deep);}
+  .bppt:disabled{opacity:.6;cursor:wait;}
   .ctrl .lab{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin-right:2px;}
   .seg{display:inline-flex;gap:4px;flex-wrap:wrap;}
   .seg button{font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink-mid);cursor:pointer;}
@@ -372,6 +375,7 @@
       <button type="button" data-v="oia" class="on">Identificadas pela OIA</button>
       <button type="button" data-v="geral">Visão geral</button>
     </div>
+    <button type="button" class="bppt" id="btnPpt">⬇ Exportar PowerPoint</button>
   </div>
   <div class="ctrl">
     <span class="lab">Base</span><div class="seg" id="dat"></div>
@@ -849,6 +853,26 @@
     $('dat').innerHTML = W.map(function (w, i) { return '<button type="button" data-w="' + i + '" class="' + (i === st.wi ? 'on' : '') + '" title="Base de ' + D.datas[w.di].ref + '">' + w.rot + '</button>'; }).join('');
     ligar(); render();
   }).catch(function (e) { $('heroSub').textContent = 'Não consegui carregar os dados (' + e.message + ').'; });
+})();
+</script>
+<script src="../ppt-export.js"></script>
+<script>
+(function () {
+  var t = function (sel) { var e = document.querySelector(sel); return e ? e.textContent.trim().replace(/\s+/g, ' ') : ''; };
+  var sec = function (sel) { var e = document.querySelector(sel); return e ? e.closest('section') : null; };
+  document.getElementById('btnPpt').addEventListener('click', function () {
+    exportarPpt({
+      arquivo: 'RNCs_por_etapa_FICO', painel: 'RNCs por etapa',
+      cssCaptura: '#flow .ar span{white-space:nowrap}',
+      contexto: function () { return [t('#vis button.on'), t('#dat button.on'), t('#pac button.on') === 'Todos' ? 'Pacotes 1 a 3' : t('#pac button.on'), 'Frente: ' + t('#fre button.on')].join(' · '); },
+      quadros: [
+        { el: '.hero2', titulo: 'RNCs: resumo' },
+        { el: sec('#flow'), titulo: 'RNCs em andamento por etapa', quebra: '.no' },
+        { el: '.two', titulo: 'Grupo responsável e movimentação entre as bases' },
+        { el: sec('#tabEmp'), titulo: 'Contratada x grupo responsável' }
+      ]
+    }, this);
+  });
 })();
 </script>
 </body>
