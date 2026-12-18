@@ -134,6 +134,32 @@
   }
   /* Fluxo: reescreve o texto dos quadros verdes INFRA S.A / VALE (sobre a imagem do modelo) com o bullet da data
      que cada um preenche na planilha (colunas DATA – INCLUSÃO / CONCLUSÃO). Coordenadas da imagem 2000x1125 px. */
+  // Faixa "Status na planilha" redesenhada com o 4º status: "Em monitoramento" vem depois da Validação INFRA e é
+  // opcional (contorno e seta tracejados). Coordenadas em pixels da imagem do modelo (2000 px de largura).
+  function fluxoStatus(pres, s) {
+    const k = W / 2000, Y0 = 967, HB = 118;
+    s.addShape(pres.shapes.RECTANGLE, { x: 112 * k, y: 958 * k, w: 1781 * k, h: 136 * k, fill: { color: 'FFFFFF' }, line: { color: 'FFFFFF' } });
+    const caixaSt = (x, w, titulo, texto, o = {}) => s.addText([
+      { text: titulo, options: { bold: true, fontSize: o.tt || 27, color: o.escuro ? 'FFFFFF' : VERDE, breakLine: true } },
+      { text: texto, options: { fontSize: o.tc || 16.5, color: o.escuro ? 'FFFFFF' : TXT } }],
+      { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.06, x: x * k, y: Y0 * k, w: w * k, h: HB * k, fill: { color: o.escuro ? VERDE : 'D9F2D0' },
+        line: o.tracejado ? { color: VERDE, width: 1.75, dashType: 'dash' } : { color: o.escuro ? VERDE : 'D9F2D0' },
+        fontFace: 'Calibri', align: 'center', valign: 'middle', margin: 0.06, paraSpaceAfter: 2, isTextBox: true });
+    const seta2 = (x0, x1, tracejada) => s.addShape(pres.shapes.LINE, { x: x0 * k, y: (Y0 + HB / 2) * k, w: (x1 - x0) * k, h: 0,
+      line: { color: '262626', width: 2, endArrowType: 'triangle', ...(tracejada ? { dashType: 'dash' } : {}) } });
+    s.addText('Status na planilha', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.06, x: 122 * k, y: Y0 * k, w: 250 * k, h: HB * k, fill: { color: VERDE }, line: { color: VERDE },
+      fontFace: 'Calibri', fontSize: 25, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0.06, isTextBox: true });
+    const BX = [392, 772, 1152, 1532], BW = 318;
+    caixaSt(BX[0], BW, 'Aguardando Correção', 'Pendência registrada pela INFRA, sem tratativa identificada');
+    seta2(BX[0] + BW + 8, BX[1] - 8);
+    caixaSt(BX[1], BW, 'Concluída', 'Pendência com tratativa evidenciada pela Vale');
+    seta2(BX[1] + BW + 8, BX[2] - 8);
+    caixaSt(BX[2], BW, 'Validação INFRA', 'Pendências verificadas em campo e encerradas pela INFRA.', { escuro: true });
+    seta2(BX[2] + BW + 8, BX[3] - 8, true);
+    s.addText('quando necessário', { x: (BX[2] + BW - 4) * k, y: (Y0 - 2) * k, w: 70 * k, h: 54 * k, fontFace: 'Calibri', fontSize: 13, italic: true,
+      color: VERDE, align: 'center', valign: 'bottom', margin: 0, isTextBox: true });
+    caixaSt(BX[3], 348, 'Em monitoramento', 'Validada, mas a INFRA segue acompanhando (ex.: estabilidade de talude). Conta como validada.', { tracejado: true, tt: 26, tc: 15.5 });
+  }
   function fluxoDatas(pres, s) {
     const k = W / 2000;
     const quadro = (x0, x1, texto, data) => {
@@ -181,7 +207,11 @@
       const sub = n.monitoramento ? `${fmt(p.validadas)} validadas + ${fmt(p.monitoramento)} em monitoramento`
         : p.alivio ? `${fmt(p.alivio)} em monitoramento até o alívio` : '';
       if (sub) s.addText(sub,
-        { x, y: 7.78, w: 6.72, h: 0.45, fontFace: FONTE, fontSize: 18, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+        { x, y: 7.76, w: 6.72, h: 0.42, fontFace: FONTE, fontSize: 18, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+      if (p.semana != null) s.addText(p.semana
+          ? `Avanço de ${fmt(p.semana)} ${p.semana === 1 ? 'pendência concluída' : 'pendências concluídas'} pela Vale na semana`
+          : 'Não houve avanço na semana para este pacote',
+        { x, y: 8.18, w: 6.72, h: 0.4, fontFace: FONTE, fontSize: 16, bold: true, italic: true, color: TXT, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     });
     s.addText('Resumo das pendências concluídas vs Aguardando validação da INFRA', { x: 1.37, y: 8.6, w: 23.5, h: 0.95, fontFace: FONTE, fontSize: 46, bold: true, color: VERDE, margin: 0, valign: 'middle', isTextBox: true });
     // Aguardando + Validadas + Em monitoramento = Total concluídas pela Vale
@@ -192,40 +222,60 @@
     cartao(pres, s, 6.32, 10.0, 4.0, 1.85, 'Total Validadas pela INFRA', fmt(n.validadas), { ...cb });
     mais(10.32);
     cartao(pres, s, 11.27, 10.0, 4.0, 1.85, 'Em monitoramento (INFRA)', fmt(n.monitoramento), { ...cb });
-    s.addText('=', { x: 7.66, y: 12.0, w: 1.44, h: 0.6, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-    cartao(pres, s, 1.37, 12.73, 13.9, 1.55, 'Total Concluídas pela Vale', fmt(n.concluidas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
+    s.addText('=', { x: 7.66, y: 11.85, w: 1.44, h: 0.55, fontFace: FONTE, fontSize: 32, bold: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+    cartao(pres, s, 1.37, 12.42, 13.9, 1.45, 'Total Concluídas pela Vale', fmt(n.concluidas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
+    // avanço da semana no total (soma dos pacotes; só no slide da Infraestrutura)
+    const semTot = n.porPacote.some(p => p.semana != null) ? n.porPacote.reduce((a, p) => a + (p.semana || 0), 0) : null;
+    if (semTot != null) s.addText(semTot
+        ? `Avanço de ${fmt(semTot)} ${semTot === 1 ? 'pendência concluída' : 'pendências concluídas'} pela Vale na semana`
+        : 'Não houve avanço de pendências concluídas pela Vale na semana',
+      { x: 1.37, y: 13.95, w: 13.9, h: 0.5, fontFace: FONTE, fontSize: 22, bold: true, italic: true, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     s.addText('}', { x: 15.55, y: 10.6, w: 1.3, h: 3.0, fontFace: FONTE, fontSize: 150, color: VERDE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     cartao(pres, s, 17.13, 11.33, 8.43, 1.55, 'Avanço das validadas vs concluídas', pctTxt(vm, n.concluidas), { hc: 0.53, sizeCab: 20, sizeVal: 32 });
     if (n.outro) s.addNotes(`${n.outro} item concluído com outro conteúdo na coluna Validação INFRA (ex.: foto) não entra em "aguardando" nem em "validadas".`);
   }
 
-  const COLW = [2.2, 1.15, 3.07, 1.85, 1.85, 1.84], TW = COLW.reduce((a, b) => a + b, 0);
-  const TY = 3.32, HDR = 1.18, AREA = H - 0.12 - TY - HDR, XS = [1.37, 13.67];
-  function tabela(pres, s, x, itens, fotos, linhas) {
+  // Uma tabela por slide (largura toda) com a coluna OBSERVAÇÕES (comentários da planilha INFRA) — pedido de 18/12/2026
+  const COLW = [2.3, 1.3, 4.5, 7.6, 2.85, 2.85, 2.85], TW = COLW.reduce((a, b) => a + b, 0);
+  const TY = 3.32, HDR = 1.0, AREA = H - 0.12 - TY - HDR, XT = 1.37, LIN = 8;
+  // maior fonte (até 14) em que o texto cabe na célula, pela largura média de caractere da fonte condensada
+  function fonteQueCabe(txt, w, h, max = 14) {
+    const t = String(txt || ''); if (!t) return max;
+    for (let fs = max; fs > 8; fs -= 0.5) {
+      const cpl = Math.max(1, Math.floor((w - 0.1) * 72 / (fs * 0.47)));
+      const lin = t.split(/\n/).reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cpl)), 0);
+      if (lin * fs * 1.18 / 72 <= h - 0.1) return fs;
+    }
+    return 8;
+  }
+  function tabela(pres, s, itens, fotos, linhas) {
     const rows = itens.length; if (!rows) return;
-    const rh = Math.min(1.15, AREA / (linhas || rows));     // mesma altura de linha nas duas tabelas do slide
-    const fs = rh >= 0.95 ? 14 : rh >= 0.8 ? 11.5 : rh >= 0.7 ? 11 : 10;
+    const rh = Math.min(1.6, AREA / (linhas || rows));
     const borda = { type: 'solid', pt: 0.75, color: '7F7F7F' };
-    const cab = ['KM', "ID's", 'DESCRIÇÃO', 'REGISTRO FOTOGRÁFICO (INFRA)', 'REGISTRO FOTOGRÁFICO (FICO)', 'REGISTRO FOTOGRÁFICO (REINSPEÇÃO INFRA)'].map(t => ({
-      text: t, options: { fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: t.length > 10 ? 15 : t.length > 4 ? 18 : 20, align: 'center', valign: 'middle', fontFace: FONTE, border: borda } }));
-    const corpo = itens.map(i => [
-      { text: i.km || '', options: { align: 'center' } },
-      { text: (i.ids || '').replace(/ \/ /g, '/'), options: { align: 'center', fill: { color: 'EBF1DE' } } },
-      { text: i.desc || '', options: { align: 'center' } },
-      { text: '' }, { text: '' }, { text: '' },
-    ].map(c => ({ text: c.text, options: Object.assign({ fontFace: FONTE, fontSize: fs, color: TXT, valign: 'middle', border: borda, fill: { color: 'FFFFFF' }, margin: 0.04 }, c.options) })));
-    s.addTable([cab, ...corpo], { x, y: TY, w: TW, colW: COLW, rowH: [HDR, ...Array(rows).fill(rh)], autoPage: false });
-    const x0 = x + COLW[0] + COLW[1] + COLW[2], xp = [x0, x0 + COLW[3], x0 + COLW[3] + COLW[4]];
+    const cab = ['KM', "ID's", 'DESCRIÇÃO', 'OBSERVAÇÕES', 'REGISTRO FOTOGRÁFICO (INFRA)', 'REGISTRO FOTOGRÁFICO (FICO)', 'REGISTRO FOTOGRÁFICO (REINSPEÇÃO INFRA)'].map(t => ({
+      text: t, options: { fill: { color: VERDE }, color: 'FFFFFF', bold: true, fontSize: t.length > 12 ? 15 : 18, align: 'center', valign: 'middle', fontFace: FONTE, border: borda } }));
+    const corpo = itens.map(i => {
+      const obs = String(i.coment || '').trim();
+      return [
+        { text: i.km || '', options: { align: 'center', fontSize: fonteQueCabe(i.km, COLW[0], rh) } },
+        { text: (i.ids || '').replace(/ \/ /g, '/'), options: { align: 'center', fill: { color: 'EBF1DE' }, fontSize: fonteQueCabe(i.ids, COLW[1], rh) } },
+        { text: i.desc || '', options: { align: 'center', fontSize: fonteQueCabe(i.desc, COLW[2], rh) } },
+        { text: obs, options: { align: 'left', fontSize: fonteQueCabe(obs, COLW[3], rh, 13) } },
+        { text: '' }, { text: '' }, { text: '' },
+      ].map(c => ({ text: c.text, options: Object.assign({ fontFace: FONTE, fontSize: 14, color: TXT, valign: 'middle', border: borda, fill: { color: 'FFFFFF' }, margin: 0.05 }, c.options) }));
+    });
+    s.addTable([cab, ...corpo], { x: XT, y: TY, w: TW, colW: COLW, rowH: [HDR, ...Array(rows).fill(rh)], autoPage: false });
+    const x0 = XT + COLW[0] + COLW[1] + COLW[2] + COLW[3], xp = [x0, x0 + COLW[4], x0 + COLW[4] + COLW[5]];
     itens.forEach((it, r) => {
       const y = TY + HDR + r * rh;
       [['Pendencia', 0], ['Resolucao', 1], ['Reinspecao', 2]].forEach(([k, c]) => {
         const img = fotos.get(`${it.id}_${k}`.toUpperCase());
-        if (img) s.addImage(Object.assign(caber(img, xp[c] + 0.08, y + 0.06, COLW[3 + c] - 0.16, rh - 0.12), { altText: `${it.id} – foto ${{ Pendencia: 'INFRA', Resolucao: 'FICO', Reinspecao: 'reinspeção INFRA' }[k]}` }));
+        if (img) s.addImage(Object.assign(caber(img, xp[c] + 0.08, y + 0.06, COLW[4 + c] - 0.16, rh - 0.12), { altText: `${it.id} – foto ${{ Pendencia: 'INFRA', Resolucao: 'FICO', Reinspecao: 'reinspeção INFRA' }[k]}` }));
       });
     });
   }
   function pacoteSlides(pres, logo, pac, itens, fotos, tituloSlide = 'Pendências encerradas pela VALE para validação da INFRA') {
-    const paginas = Math.max(1, Math.ceil(itens.length / 32));   // até 16 linhas por tabela, 2 tabelas por slide
+    const paginas = Math.max(1, Math.ceil(itens.length / LIN));   // até LIN linhas por slide, uma tabela só
     const porPag = Math.ceil(itens.length / paginas);
     for (let p = 0; p < paginas; p++) {
       const pg = itens.slice(p * porPag, (p + 1) * porPag);
@@ -237,9 +287,7 @@
         s.addText('Nenhuma pendência concluída aguardando validação da INFRA neste pacote.', { x: 1.37, y: 6, w: 24.27, h: 1.2, fontFace: FONTE, fontSize: 28, color: CINZA, align: 'center', isTextBox: true });
         continue;
       }
-      const meio = Math.ceil(pg.length / 2);
-      tabela(pres, s, XS[0], pg.slice(0, meio), fotos, meio);
-      tabela(pres, s, XS[1], pg.slice(meio), fotos, meio);
+      tabela(pres, s, pg, fotos, porPag);
     }
   }
 
@@ -270,16 +318,14 @@
   // Pendências que já passaram por reinspeção da INFRA (foto <ID>_Reinspecao) e saíram da fila de validação
   function reinspecaoSlides(pres, faixa, itens, fotos) {
     if (!itens.length) return;
-    const paginas = Math.ceil(itens.length / 32), porPag = Math.ceil(itens.length / paginas);
+    const paginas = Math.ceil(itens.length / LIN), porPag = Math.ceil(itens.length / paginas);
     for (let p = 0; p < paginas; p++) {
       const pg = itens.slice(p * porPag, (p + 1) * porPag);
       const s = pres.addSlide(); moldura(pres, s, null, 'Pendências reinspecionadas pela INFRA', undefined, true);
       s.addText(`${faixa} – ${itens.length} pendência${itens.length > 1 ? 's' : ''}` + (paginas > 1 ? `  –  ${p + 1}/${paginas}` : ''),
         { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.18, x: 1.37, y: 1.56, w: 24.27, h: 1.35, fill: { color: VERDE }, line: { color: VERDE },
           fontFace: FONTE, fontSize: 28, color: 'FFFFFF', align: 'center', valign: 'middle' });
-      const meio = Math.ceil(pg.length / 2);
-      tabela(pres, s, XS[0], pg.slice(0, meio), fotos, meio);
-      tabela(pres, s, XS[1], pg.slice(meio), fotos, meio);
+      tabela(pres, s, pg, fotos, porPag);
     }
   }
   // Novas pendências desde a última reunião (marcadas "novo" no dados.json): km, descrição e foto da INFRA;
@@ -426,7 +472,9 @@
       validadas: cnt(i => i.cat === 'validada'), monitoramento: cnt(i => i.cat === 'monitoramento'),
       aguardando: pendentes.length, outro: cnt(i => i.cat === 'outro'),
       porPacote: pacotes.map(p => ({ nome: p, validadas: cnt(i => i.pacote === p && i.cat === 'validada'),
-        monitoramento: cnt(i => i.pacote === p && i.cat === 'monitoramento') })),
+        monitoramento: cnt(i => i.pacote === p && i.cat === 'monitoramento'),
+        // avanço da semana: pendências que a Vale concluiu desde a última reunião (marcadas no dados.json pelo export-json)
+        semana: dados.avanco_semana_base ? cnt(i => i.pacote === p && i.concluida_semana) : null })),
     };
     n.concluidas = n.validadas + n.monitoramento + n.aguardando;
 
@@ -434,7 +482,7 @@
     capa(pres, mod.capa, proximaReuniao(hoje));
     imagemCheia(pres, mod.sumario, 'Sumário', 'Sumário:', ['Fluxo de Pendências INFRA', 'Avanço e evolução das pendências', 'Estratificação das pendências concluídas por pacote', 'Pendência não conforme e novas pendências', 'Retornos, pontos de atenção e próximos passos'], mod.logo);
     const sFluxo = imagemCheia(pres, mod.fluxo, 'Fluxo de Pendências INFRA', 'Fluxo de Pendências INFRA', ['(Imagem do fluxo não encontrada: selecione a pasta Consolidado, que contém "Modelo PPT")'], mod.logo);
-    if (sFluxo) fluxoDatas(pres, sFluxo);
+    if (sFluxo) { fluxoDatas(pres, sFluxo); fluxoStatus(pres, sFluxo); }
     avanco(pres, mod.logo, n, antigas, novas);
     dados.pacotes.forEach(p => pacoteSlides(pres, mod.logo, p, pendentes.filter(i => i.pacote === p.pacote), fotos));
     reinspecaoSlides(pres, 'VALIDADAS PELA INFRA', reVal, fotos);
